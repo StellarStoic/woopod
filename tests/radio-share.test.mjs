@@ -11,7 +11,8 @@ import { shareMetadata, renderShareMetadata } from "../player/share-metadata.mjs
 import { parseLink } from "../player/core.mjs";
 import { handle, kindOf } from "../server/route.mjs";
 
-const ORIGIN = "https://woopod.com";
+const ORIGIN = "https://woopod.com";              // the host the page is requested from
+const CANONICAL = "https://play.woopod.com";      // the host the card and the share link must name
 const PAGE = readFileSync(new URL("../r/index.html", import.meta.url), "utf8");
 const AUDIO = "https://stream.example.com/live.mp3";
 const HOMEPAGE = "https://radio.example.com/";
@@ -32,9 +33,10 @@ test("a radio card carries the station name, the word Radio, and the whole query
     const card = shareMetadata(url, null);
     assert.equal(card.title, "Radio Student · Radio");
     assert.equal(card.description, "Listen to Radio Student live on Woopod.");
-    assert.equal(card.url, url, "the canonical address keeps the whole query");
-    assert.match(card.url, /^https:\/\/woopod\.com\/r\/\?audio=/);
-    assert.equal(card.image, "https://woopod.com/assets/app-icon-dark.png", "no artwork is claimed for a stream");
+    // the query is kept whole; the host is the player origin, not the host the page was asked for
+    assert.equal(card.url, url.replace(ORIGIN, CANONICAL), "the canonical address keeps the whole query");
+    assert.match(card.url, /^https:\/\/play\.woopod\.com\/r\/\?audio=/);
+    assert.equal(card.image, `${CANONICAL}/assets/app-icon-dark.png`, "no artwork is claimed for a stream");
 
     // a station with no name still gets a card, never an empty title
     const bare = shareMetadata(link(`?audio=${encodeURIComponent(AUDIO)}`), null);
@@ -48,7 +50,7 @@ test("the tags land between the markers of the real r page", () => {
     assert.match(html, /<meta property="og:title" content="Radio Student · Radio">/);
     assert.match(html, /<meta property="og:description" content="Listen to Radio Student live on Woopod.">/);
     // og:url is escaped markup, so compare against the escaped form of the real address
-    assert.ok(html.includes(`<meta property="og:url" content="${url.replace(/&/g, "&amp;")}">`));
+    assert.ok(html.includes(`<meta property="og:url" content="${url.replace(ORIGIN, CANONICAL).replace(/&/g, "&amp;")}">`));
     assert.equal(html.match(/WOOPOD_SHARE_META_START/g).length, 1, "the markers survive one pass");
     assert.equal(html.match(/WOOPOD_SHARE_META_END/g).length, 1);
 });

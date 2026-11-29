@@ -8,6 +8,7 @@
 
 import { renderShareMetadata, shareMetadata } from "../player/share-metadata.mjs";
 import { handleApi, showEndpoint } from "./api.mjs";
+import { assetlinksResponse, isHandledPath, isPlayHost, playStatic } from "./playOrigin.mjs";
 import { showByFeedUrlEndpoint } from "./podcastindex.mjs";
 import { resolveEpisode } from "./resolver.mjs";
 
@@ -157,14 +158,26 @@ export function worker(env = {}) {
     return {
         async fetch(request) {
             const url = new URL(request.url);
+            // play.woopod.com is its own origin: no request for it ever reaches the site's own hostname in
+            // the browser, and nothing on it may answer with a redirect to the apex
+            const play = isPlayHost(url.hostname);
+
+            // The Android app association, on both hosts: on the apex Pages serves the file, here the Worker
+            // does. It must be a 200 with JSON and no redirect, or verified links stop working.
+            if (url.pathname === "/.well-known/assetlinks.json") return assetlinksResponse(request);
+
             const api = await handleApi(request, { env });
             if (api) return api;
             const kind = kindOf(url.pathname);
-            if (!kind) return fetch(request);
-            const folder = kind === "clip" ? "c" : kind === "show" ? "show" : kind === "radio" ? "r" : "p";
-            const pageUrl = new URL(`${folder}/index.html`, source).toString();
-            const answer = await handle(request, { env, getPage: () => fetchPage(pageUrl) });
-            return answer || fetch(request);
+            if (kind) {
+                const folder = kind === "clip" ? "c" : kind === "show" ? "show" : kind === "radio" ? "r" : "p";
+                const pageUrl = new URL(`${folder}/index.html`, source).toString();
+                const answer = await handle(request, { env, getPage: () => fetchPage(pageUrl) });
+                if (answer) return answer;
+            }
+            // everything else on the player origin is the site's own static bytes
+            if (play && !isHandledPath(url.pathname)) return playStatic(request);
+            return fetch(request);
         },
     };
 }
