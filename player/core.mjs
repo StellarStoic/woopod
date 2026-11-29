@@ -25,16 +25,16 @@ export function resolverError(body) {
   return typeof message === 'string' && message.trim() ? message.trim().slice(0, 300) : 'The podcast resolver is unavailable. You can still open the original feed below.';
 }
 
-export function decodeComment(encoded) {
+export function decodeComment(encoded, label = 'comment') {
   if (!encoded) return '';
-  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error('The comment in this link is not valid.');
+  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error(`The ${label} in this link is not valid.`);
   let text;
   try {
     const raw = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
     if (raw.length > 1024) throw new Error();
     text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
-  } catch { throw new Error('The comment in this link is not valid UTF-8 text.'); }
-  if ([...text].length > 280) throw new Error('The clip comment exceeds 280 characters.');
+  } catch { throw new Error(`The ${label} in this link is not valid UTF-8 text.`); }
+  if ([...text].length > 280) throw new Error(`The clip ${label} exceeds 280 characters.`);
   return text;
 }
 
@@ -47,7 +47,8 @@ export function parseLink(search, mode) {
     return { demo: true, mode, start: mode === 'clip' ? 15 : 0, end: mode === 'clip' ? 45 : null,
       comment: mode === 'clip' ? 'Leave a little room in your day for a voice that makes you think.' : '' };
   }
-  const result = { mode, start: 0, end: null, comment: decodeComment(q.get('c')) };
+  const result = { mode, start: 0, end: null, comment: decodeComment(q.get('c')), highlight: decodeComment(q.get('h'), 'highlight') };
+  if (q.has('h') && mode !== 'clip') throw new Error('Transcript highlights use a clip link.');
   if (mode === 'radio') {
     // A live station: one stream, an optional name and an optional homepage. No feed, no bounds and no
     // clip conversation — a stream has no length to select inside and nothing to resolve.

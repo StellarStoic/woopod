@@ -44,9 +44,10 @@ export function shareMetadata(requestUrl, episode = null) {
   const start = timestamp(q.get('s')), end = timestamp(q.get('e'));
   const range = start && end && Number(q.get('e')) > Number(q.get('s')) ? ` · ${start}–${end}` : '';
   const note = mode === 'clip' ? comment(q.get('c')) : '';
+  const highlight = mode === 'clip' ? comment(q.get('h')) : '';
   const description = mode === 'radio'
     ? (title ? limit(`Listen to ${title} live on Woopod.`, 220) : 'Listen to a live radio station on Woopod.')
-    : mode === 'show' ? limit(clean(episode?.description) || 'Discover this podcast on Woopod.', 220) : limit(note ? `“${note}”${range}` : `${mode === 'clip' ? 'Listen to a clip' : 'Listen to this episode'}${podcast ? ` from ${podcast}` : ''} on Woopod${mode === 'clip' ? range : ''}.`, 220);
+    : mode === 'show' ? limit(clean(episode?.description) || 'Discover this podcast on Woopod.', 220) : limit(highlight ? `“${highlight}”${note ? ` — ${note}` : ''}${range}` : note ? `“${note}”${range}` : `${mode === 'clip' ? 'Listen to a clip' : 'Listen to this episode'}${podcast ? ` from ${podcast}` : ''} on Woopod${mode === 'clip' ? range : ''}.`, 220);
   return { title: heading, description, image: imageUrl(episode?.artwork), url: ORIGIN + path + (validQuery ? u.search : '') };
 }
 export function renderShareMetadata(html, metadata) {

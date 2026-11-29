@@ -49,11 +49,15 @@ try {
     $('quote').style.setProperty('--quote-size', `${Math.max(18, 37 - [...request.comment].length * .065)}px`);
     $('quote-section').hidden = false;
   }
+  if (request.highlight) {
+    $('highlight').textContent = request.highlight;
+    $('highlight-section').hidden = false;
+  }
   if (request.feed) showLink('feed', request.feed);
   if (mode === 'clip') {
     const whole = new URL('../p/', location.href);
     if (request.demo) whole.search = '?demo=1';
-    else { whole.search = page.search; for (const k of ['s', 'e', 'c', 'n']) whole.searchParams.delete(k); }
+    else { whole.search = page.search; for (const k of ['s', 'e', 'c', 'h', 'n']) whole.searchParams.delete(k); }
     $('whole').href = whole.href; $('whole').hidden = false;
   }
   let metadata;

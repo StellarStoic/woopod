@@ -22,7 +22,7 @@ svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.5;
 .brand img { object-fit:contain; filter:invert(1); }
 .header-link { font-size:11px; color:var(--muted); letter-spacing:.02em; }
 .header-link span { color:var(--accent); margin-left:18px; }
-main { width:min(100%,1032px); min-height:0; padding:clamp(10px,3dvh,30px) 32px 12px; margin:0 auto; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:clamp(8px,2dvh,18px); }
+main { width:min(100%,1032px); min-height:0; padding:clamp(10px,3dvh,30px) 32px 12px; margin:0 auto; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto auto; gap:clamp(8px,2dvh,18px); }
 .above-player { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .eyebrow { font-size:9px; font-weight:650; letter-spacing:.2em; color:var(--muted); display:flex; align-items:center; gap:10px; }
 .eyebrow i { width:5px; height:5px; border-radius:50%; background:var(--accent); }
@@ -86,6 +86,10 @@ h1 { grid-area:title; align-self:center; min-height:0; max-height:100%; font-siz
 .quote-mark { position:absolute; top:-4px; left:50%; transform:translateX(-50%); font:42px/1 Georgia,serif; color:#7ce2c03b; }
 blockquote { position:relative; font-family:Georgia,"Times New Roman",serif; font-size:min(var(--quote-size,31px),3.6dvh); line-height:1.25; letter-spacing:-.025em; margin:0 auto 9px; max-width:740px; max-height:16dvh; overflow-wrap:anywhere; white-space:pre-wrap; }
 .quote-section>p { margin:0; font-size:7px; letter-spacing:.18em; color:var(--muted); }
+.highlight-section { position:relative; margin:0 auto; max-width:760px; padding:7px 34px 2px; text-align:center; }
+.highlight-section>span { color:var(--accent); opacity:.7; margin-right:8px; }
+.highlight-section mark { color:var(--ink); background:linear-gradient(transparent 22%,color-mix(in srgb,var(--accent) 42%,transparent) 22%,color-mix(in srgb,var(--accent) 42%,transparent) 88%,transparent 88%); font:600 min(24px,3.1dvh)/1.32 Inter,ui-sans-serif,system-ui,sans-serif; box-decoration-break:clone; -webkit-box-decoration-break:clone; white-space:pre-wrap; }
+.highlight-section>p { margin:6px 0 0; font-size:7px; letter-spacing:.18em; color:var(--muted); }
 .under-player { display:flex; align-items:center; gap:15px; flex-wrap:wrap; color:var(--muted); font-size:9px; padding:0 2px; }
 .under-player p { flex:1; margin:0; min-width:160px; }
 .under-player a:hover { color:var(--accent); }
@@ -112,11 +116,13 @@ footer { width:min(100%,1240px); margin:auto; padding:0 36px; font-size:9px; col
 }
 @media(max-height:500px) and (min-width:650px) {
   main { gap:6px 22px; grid-template-rows:auto minmax(0,1fr) auto; }
-  main:has(.quote-section:not([hidden])) { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); }
+  main:has(.quote-section:not([hidden])),main:has(.highlight-section:not([hidden])) { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); }
   .above-player,.under-player { grid-column:1/-1; }
   .player-shell { grid-column:1; grid-row:2; grid-template-columns:76px minmax(0,1fr); grid-template-areas:"art meta" "art title" "transport transport" "timeline timeline" "times times" "speed speed" "status status" "whole whole"; grid-template-rows:auto minmax(24px,1fr) auto 22px auto auto auto auto; column-gap:12px; row-gap:1px; }
   .art-caption { display:none; } .artwork { width:min(100cqw,100cqh); } .art-kicker { font-size:12px; } .art-foot { display:none; }
-  .quote-section { grid-column:2; grid-row:2; align-self:center; padding:10px 0; }
+  .quote-section,.highlight-section { grid-column:2; grid-row:2; align-self:center; padding:10px 0; }
+  main:has(.quote-section:not([hidden])):has(.highlight-section:not([hidden])) .highlight-section { transform:translateY(-9dvh); }
+  main:has(.quote-section:not([hidden])):has(.highlight-section:not([hidden])) .quote-section { transform:translateY(10dvh); }
   blockquote { max-height:48dvh; font-size:min(var(--quote-size,25px),5dvh); }
   .podcast { font-size:10px; } h1 { font-size:22px; } .transport { padding:1px 0; }
   .timeline,.timeline input { height:22px; } .timeline-rail { top:10px; } .speed-control { padding:0; }

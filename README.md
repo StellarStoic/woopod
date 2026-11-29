@@ -59,7 +59,9 @@ Then open:
 - `http://localhost:8765/c/?demo=1` — 15–45 second clip of an original sound sample
 - `http://localhost:8765/p/?demo=1` — the complete 90-second sound sample
 
-`c/index.html` and `p/index.html` share `player/` assets. No account, relay connection, analytics or publication occurs on playback. Clip comments are public text decoded from the link; they are not Nostr events. The preview sample is original synthesized audio, not a recording of a real podcast.
+`c/index.html` and `p/index.html` share `player/` assets. No account, relay connection, analytics or publication occurs on playback. Ordinary clip comments are public text decoded from the link; they are not automatically Nostr events. The preview sample is original synthesized audio, not a recording of a real podcast.
+
+Transcript highlight links use the Woopod extension `h=<base64url UTF-8 highlight>` alongside the existing `c=<base64url UTF-8 optional comment>` and `s`/`e` clip bounds. Both text fields retain the 280-code-point/1,024-byte limit and are rendered with `textContent`. Android publishes the selected quote as a NIP-84 `kind:9802` event, repeats the optional note in the standard `comment` tag, references the clip URL as the `r` source, and adds `start`/`end` tags in decimal seconds as a Woopod interoperability convention. Opening the link only plays and renders it; it never signs or publishes anything.
 
 Player pages open from their shared URL; there is no URL-entry form. For local testing of an app link, replace `https://woopod.com/c` with `http://localhost:8765/c/`, retaining its query. Direct public HTTPS audio links use `/p/?audio=<encoded audio URL>` without the resolver. Both players expose playback speed as a visible slider and adapt their layout to the viewport without page scrolling. Long clip notes get their own thin scrollbar only when needed, with a readable minimum 16 px font. The local server binds loopback, validates public HTTPS destinations and redirects, supports RSS/Atom/XML-base and byte-range sample playback, and limits feed fetches to 8 MB. It is a development adapter, not a deployable backend or archive snapshot store.
 
