@@ -69,6 +69,8 @@ Player pages open from their shared URL; there is no URL-entry form. For local t
 
 Each browser player identifies itself as a compact Woopod companion player and directs listeners to install the Android app for the full Woopod experience.
 
+The homepage presents Woopod as an Android podcast app first. Browser playback is described only as a lightweight companion/fallback for shared podcast, episode and clip links. Documentation cards with more than 200 words collapse behind an accessible “Show full details” control; documentation search expands matching cards so the matched content remains visible.
+
 The static site can play direct audio without an API, provided the publisher and browser support it. Feed-based links require a same-origin `api/v1/clip` resolver. GitHub Pages cannot run this Python server. Production resolver response integration, snapshots and public chat are separate work; this local preview does not claim them. Android 0.17 emits full-episode `/p/` links, including a direct-audio fallback when publisher identity is unavailable. The static routes are live on woopod.com; production feed resolver integration is pending.
 
 The user approved publishing the website. Future changes must preserve changes made by other agents.
