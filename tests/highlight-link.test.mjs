@@ -16,7 +16,7 @@ test('highlight clip links keep transcript text and author comment separate', ()
 });
 
 test('highlight share cards lead with the quoted transcript and optional comment', () => {
-  const metadata = shareMetadata(`https://woopod.com/c${query}`, { title: 'Episode', podcast: 'Show' });
+  const metadata = shareMetadata(`https://play.woopod.com/c${query}`, { title: 'Episode', podcast: 'Show' });
   assert.match(metadata.description, /A highlighted transcript moment/);
   assert.match(metadata.description, /This changed how I think/);
   assert.match(metadata.description, /0:40–0:52/);

@@ -33,7 +33,7 @@ const TEXT_LIMIT = 600;
 const TRANSCRIPT_MAX_BYTES = 8_000_000;
 const TRANSCRIPT_RESPONSE_MAX_BYTES = 4_000_000;
 
-const SITE_ORIGIN = "https://woopod.com";
+const SITE_ORIGINS = new Set(["https://play.woopod.com", "https://woopod.com"]);
 
 const stripMarkup = value => String(value ?? "")
     .replace(/<[^>]+>/g, " ")
@@ -107,7 +107,7 @@ export function originAllowed(request) {
     if (!origin) return true;
     try {
         const url = new URL(origin);
-        return `${url.protocol}//${url.host}` === SITE_ORIGIN;
+        return SITE_ORIGINS.has(`${url.protocol}//${url.host}`);
     } catch {
         return false;
     }
@@ -350,7 +350,7 @@ export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env =
         });
     }
     if (!originAllowed(request)) {
-        return failure("This resolver answers only the woopod.com pages.", 403);
+        return failure("This resolver answers only Woopod player pages.", 403);
     }
 
     const cache = typeof caches !== "undefined" ? caches.default : null;

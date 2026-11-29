@@ -126,6 +126,8 @@ test("a show with no episodes says so instead of rendering an empty list", async
 
 test("the resolver answers only the site itself", async () => {
     assert.equal(originAllowed(new Request("https://woopod.com/api/v1/show?f=x")), true);
+    assert.equal(originAllowed(new Request("https://play.woopod.com/api/v1/show?f=x",
+        { headers: { origin: "https://play.woopod.com" } })), true);
     assert.equal(originAllowed(new Request("https://woopod.com/api/v1/show?f=x",
         { headers: { origin: "https://woopod.com" } })), true);
     assert.equal(originAllowed(new Request("https://woopod.com/api/v1/show?f=x",

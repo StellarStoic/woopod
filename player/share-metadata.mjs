@@ -1,6 +1,6 @@
 // Server-side share cards. The resolver is supplied by the host; this module never fetches URLs.
-const ORIGIN = 'https://woopod.com';
-const FALLBACK_IMAGE = `${ORIGIN}/assets/app-icon-dark.png`;
+const ORIGIN = 'https://play.woopod.com';
+const FALLBACK_IMAGE = 'https://woopod.com/assets/app-icon-dark.png';
 const START = '<!-- WOOPOD_SHARE_META_START -->';
 const END = '<!-- WOOPOD_SHARE_META_END -->';
 const clean = value => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();

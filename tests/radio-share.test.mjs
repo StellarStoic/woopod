@@ -11,7 +11,7 @@ import { shareMetadata, renderShareMetadata } from "../player/share-metadata.mjs
 import { parseLink } from "../player/core.mjs";
 import { handle, kindOf } from "../server/route.mjs";
 
-const ORIGIN = "https://woopod.com";
+const ORIGIN = "https://play.woopod.com";
 const PAGE = readFileSync(new URL("../r/index.html", import.meta.url), "utf8");
 const AUDIO = "https://stream.example.com/live.mp3";
 const HOMEPAGE = "https://radio.example.com/";
@@ -33,7 +33,7 @@ test("a radio card carries the station name, the word Radio, and the whole query
     assert.equal(card.title, "Radio Student · Radio");
     assert.equal(card.description, "Listen to Radio Student live on Woopod.");
     assert.equal(card.url, url, "the canonical address keeps the whole query");
-    assert.match(card.url, /^https:\/\/woopod\.com\/r\/\?audio=/);
+    assert.match(card.url, /^https:\/\/play\.woopod\.com\/r\/\?audio=/);
     assert.equal(card.image, "https://woopod.com/assets/app-icon-dark.png", "no artwork is claimed for a stream");
 
     // a station with no name still gets a card, never an empty title

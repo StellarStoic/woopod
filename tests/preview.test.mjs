@@ -1,4 +1,4 @@
-// What a crawler is served for woopod.com/p and /c, checked against the real pages this repo ships.
+// What a crawler is served for play.woopod.com/p and /c, checked against the real pages this repo ships.
 //
 // The preview module is the website's own (`player/share-metadata.mjs`); these tests are about the
 // route and the resolver around it — the page must still open, the card must not lie, and two clips of
@@ -14,7 +14,7 @@ import { renderShareMetadata, shareMetadata } from "../player/share-metadata.mjs
 
 const CLIP_PAGE = readFileSync(new URL("../c/index.html", import.meta.url), "utf8");
 const EPISODE_PAGE = readFileSync(new URL("../p/index.html", import.meta.url), "utf8");
-const ORIGIN = "https://woopod.com";
+const ORIGIN = "https://play.woopod.com";
 
 const note = text => Buffer.from(text, "utf8").toString("base64")
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

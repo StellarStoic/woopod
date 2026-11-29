@@ -65,13 +65,13 @@ Transcript highlight links use the Woopod extension `h=<base64url UTF-8 highligh
 
 When an episode publishes a Podcasting 2.0 `<podcast:transcript>` tag, clip and full-episode players show the same transcript document icon used by Android. The same-origin `/api/v1/transcript` resolver accepts VTT, SRT, Podcasting 2.0 JSON, plain text and HTML under the existing HTTPS, redirect, timeout and 8 MB limits, then returns plain-text segments. A highlight clip opens this transcript automatically, scrolls to each selected excerpt and marks it with the site accent while keeping the surrounding transcript high-contrast. Timed rows can seek playback; ordinary clips and full episodes open the same reader from the transcript button. A static-site push publishes the interface, but `server/transcript.mjs` and the new resolver route also require the `woopod-share` Worker to be rebuilt and deployed by Glavca.
 
-Player pages open from their shared URL; there is no URL-entry form. For local testing of an app link, replace `https://woopod.com/c` with `http://localhost:8765/c/`, retaining its query. Direct public HTTPS audio links use `/p/?audio=<encoded audio URL>` without the resolver. Both players expose playback speed as a visible slider and adapt their layout to the viewport without page scrolling. Long clip notes get their own thin scrollbar only when needed, with a readable minimum 16 px font. The local server binds loopback, validates public HTTPS destinations and redirects, supports RSS/Atom/XML-base and byte-range sample playback, and limits feed fetches to 8 MB. It is a development adapter, not a deployable backend or archive snapshot store.
+Player pages open from their shared URL; there is no URL-entry form. Public show, episode, clip and radio links use `https://play.woopod.com`, keeping the Android-app presentation at `https://woopod.com`. For local testing of an app link, replace `https://play.woopod.com/c` with `http://localhost:8765/c/`, retaining its query. Direct public HTTPS audio links use `/p/?audio=<encoded audio URL>` without the resolver. Both players expose playback speed as a visible slider and adapt their layout to the viewport without page scrolling. Long clip notes get their own thin scrollbar only when needed, with a readable minimum 16 px font. The local server binds loopback, validates public HTTPS destinations and redirects, supports RSS/Atom/XML-base and byte-range sample playback, and limits feed fetches to 8 MB. It is a development adapter, not a deployable backend or archive snapshot store.
 
 Each browser player identifies itself as a compact Woopod companion player and directs listeners to install the Android app for the full Woopod experience.
 
 The homepage presents Woopod as an Android podcast app first. Browser playback is described only as a lightweight companion/fallback for shared podcast, episode and clip links. Documentation cards with more than 200 words collapse behind an accessible “Show full details” control; documentation search expands matching cards so the matched content remains visible.
 
-The static site can play direct audio without an API, provided the publisher and browser support it. Feed-based links require a same-origin `api/v1/clip` resolver. GitHub Pages cannot run this Python server. Production resolver response integration, snapshots and public chat are separate work; this local preview does not claim them. Android 0.17 emits full-episode `/p/` links, including a direct-audio fallback when publisher identity is unavailable. The static routes are live on woopod.com; production feed resolver integration is pending.
+The static site can play direct audio without an API, provided the publisher and browser support it. Feed-based links require a same-origin `api/v1/clip` resolver. GitHub Pages cannot provide that resolver by itself. Android emits full-episode `/p/` links, including a direct-audio fallback when publisher identity is unavailable. Moving the production player to `play.woopod.com` requires the Cloudflare routes and same-origin player APIs described below; a source push alone does not activate the subdomain.
 
 The user approved publishing the website. Future changes must preserve changes made by other agents.
 
@@ -89,13 +89,13 @@ The browser player does not need Google services, Google Play or an installed ap
 
 Podcast pages use `/show?f=<encoded HTTPS feed>` and the same-origin `/api/v1/show` resolver; see the workspace `docs/WEB-PLAYER.md` for the required API response and production handoff.
 
-The source supports paginated podcast episode lists (`offset`, `total`, `nextOffset`), rejects feeds above 8 MB rather than returning a partial feed, and supplies podcast-page social cards. These are live: the `woopod-share` Worker serves `woopod.com/p*`, `woopod.com/c*`, `woopod.com/show*` and `woopod.com/api/*` through Cloudflare routes, so share cards and the resolvers answer per link. A GitHub push alone still only publishes static assets — server changes need the Worker rebundled and redeployed.
+The source supports paginated podcast episode lists (`offset`, `total`, `nextOffset`), rejects feeds above 8 MB rather than returning a partial feed, and supplies podcast-page social cards. The `woopod-share` Worker must serve `play.woopod.com/p*`, `/c*`, `/show*`, `/r*` and the player-facing `/api/v1/clip`, `/show` and `/transcript` routes. App discovery and ICY endpoints remain on `woopod.com/api/*`. A GitHub push only publishes static assets; server changes need the Worker rebundled and redeployed.
 
 ## Android App Links
 
-`woopod.com` opens links inside the app only when the site vouches for the app: Android fetches
-`https://woopod.com/.well-known/assetlinks.json` and compares the certificate the installed APK is
-signed with against the fingerprints listed there. The manifest declares `woopod.com` with
+`play.woopod.com` opens links inside the app only when the host vouches for the app: Android fetches
+`https://play.woopod.com/.well-known/assetlinks.json` and compares the certificate the installed APK is
+signed with against the fingerprints listed there. The manifest declares `play.woopod.com` with
 `android:autoVerify="true"` for `/show`, `/p` and `/c`.
 
 The published file names the package **`dev.woopod`** and one fingerprint: the **debug** signing

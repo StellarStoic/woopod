@@ -1,4 +1,4 @@
-// The route for woopod.com/p and /c: resolve the episode, then hand the page back with its preview.
+// The route for play.woopod.com player pages: resolve the content, then hand the page back with its preview.
 //
 // The page itself is the site's own HTML — this adds the tags between the markers and never draws a
 // player. Tags and markers come from `player/share-metadata.mjs`, so there is exactly one
