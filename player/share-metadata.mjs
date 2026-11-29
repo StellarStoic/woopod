@@ -1,6 +1,8 @@
 // Server-side share cards. The resolver is supplied by the host; this module never fetches URLs.
+// play.woopod.com is the player origin: history, favourites and same-origin storage live there, so a
+// shared link and its canonical address must name it rather than the apex.
 const ORIGIN = 'https://play.woopod.com';
-const FALLBACK_IMAGE = 'https://woopod.com/assets/app-icon-dark.png';
+const FALLBACK_IMAGE = `${ORIGIN}/assets/app-icon-dark.png`;
 const START = '<!-- WOOPOD_SHARE_META_START -->';
 const END = '<!-- WOOPOD_SHARE_META_END -->';
 const clean = value => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();

@@ -14,7 +14,8 @@ import { renderShareMetadata, shareMetadata } from "../player/share-metadata.mjs
 
 const CLIP_PAGE = readFileSync(new URL("../c/index.html", import.meta.url), "utf8");
 const EPISODE_PAGE = readFileSync(new URL("../p/index.html", import.meta.url), "utf8");
-const ORIGIN = "https://play.woopod.com";
+const ORIGIN = "https://woopod.com";              // the host a page is requested from
+const CANONICAL = "https://play.woopod.com";      // the host a card and a share link must name
 
 const note = text => Buffer.from(text, "utf8").toString("base64")
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -51,7 +52,7 @@ test("a clip page is served with the generic standing card replaced", async () =
     assert.equal(countOf(body, "og:title"), 1, "exactly one og:title, not two");
     assert.equal(metaContent(body, "og:title"), "A good listen, shared with Woopod",
         "nothing resolved, so the generic heading is the honest one");
-    assert.ok(metaContent(body, "og:image").startsWith("https://woopod.com/"));
+    assert.ok(metaContent(body, "og:image").startsWith(`${CANONICAL}/`));
 });
 
 test("a clip with a note previews the note and its bounds, and never advertises audio", async () => {
@@ -72,7 +73,7 @@ test("a whole episode from a direct link takes its title from the link", async (
     assert.equal(metaContent(body, "og:title"), "Demo Episode · Demo Show");
     // The attribute is HTML-escaped, which is correct: & becomes &amp; inside an attribute value.
     assert.equal(metaContent(body, "og:url").replace(/&amp;/g, "&"),
-        `${ORIGIN}/p?audio=https%3A%2F%2Fcdn.example.com%2Fa.mp3&title=Demo%20Episode&podcast=Demo%20Show`);
+        `${CANONICAL}/p?audio=https%3A%2F%2Fcdn.example.com%2Fa.mp3&title=Demo%20Episode&podcast=Demo%20Show`);
 });
 
 test("a resolved feed gives the card the publisher's own words", async () => {
@@ -207,7 +208,7 @@ test("podcast cards use publisher title, image and the show URL", async () => {
     const {shareMetadata} = await import("../player/share-metadata.mjs");
     const data = shareMetadata(`${ORIGIN}/show?f=https%3A%2F%2Fexample.org%2Ffeed`, {title:"A show",description:"Its description",artwork:"https://example.org/cover.jpg"});
     assert.equal(data.title, "A show"); assert.equal(data.description, "Its description");
-    assert.equal(data.image, "https://example.org/cover.jpg"); assert.ok(data.url.startsWith(`${ORIGIN}/show?`));
+    assert.equal(data.image, "https://example.org/cover.jpg"); assert.ok(data.url.startsWith(`${CANONICAL}/show?`));
 });
 
 test("show route renders publisher metadata and falls back when unavailable", async () => {

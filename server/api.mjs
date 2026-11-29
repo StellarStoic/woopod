@@ -33,7 +33,9 @@ const TEXT_LIMIT = 600;
 const TRANSCRIPT_MAX_BYTES = 8_000_000;
 const TRANSCRIPT_RESPONSE_MAX_BYTES = 4_000_000;
 
-const SITE_ORIGINS = new Set(["https://play.woopod.com", "https://woopod.com"]);
+// The apex and the player origin: both serve the pages that call these resolvers.
+const SITE_ORIGIN = "https://woopod.com";
+const PLAYER_SITE_ORIGIN = "https://play.woopod.com";
 
 const stripMarkup = value => String(value ?? "")
     .replace(/<[^>]+>/g, " ")
@@ -104,10 +106,11 @@ export function showFromFeed(parsed, finalUrl, offset = 0) {
  */
 export function originAllowed(request) {
     const origin = request.headers.get("origin");
-    if (!origin) return true;
+    if (!origin) return true;                       // a same-origin GET sends none
     try {
         const url = new URL(origin);
-        return SITE_ORIGINS.has(`${url.protocol}//${url.host}`);
+        const value = `${url.protocol}//${url.host}`;
+        return value === SITE_ORIGIN || value === PLAYER_SITE_ORIGIN;
     } catch {
         return false;
     }

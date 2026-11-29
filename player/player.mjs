@@ -229,6 +229,8 @@ try {
   audio.addEventListener('error', () => showError('This audio could not load. The publisher may be unavailable or this browser may not support the recording.'));
   audio.src = metadata.audio;
   mountConversation({request, metadata, shareUrl: () => {
+    // the canonical host, not whichever one this tab happens to be on: a shared link must point at the
+    // origin that keeps the listener's history and favourites
     const shared = new URL(location.href); shared.protocol = 'https:'; shared.host = 'play.woopod.com'; shared.pathname = mode === 'clip' ? '/c' : '/p';
     if(!page.search) shared.search = '?demo=1';
     return shared.href;
