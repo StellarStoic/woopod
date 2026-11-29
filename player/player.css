@@ -92,6 +92,7 @@ blockquote { position:relative; font-family:Georgia,"Times New Roman",serif; fon
 .highlight-section>p { margin:6px 0 0; font-size:7px; letter-spacing:.18em; color:var(--muted); }
 .under-player { display:flex; align-items:center; gap:15px; flex-wrap:wrap; color:var(--muted); font-size:9px; padding:0 2px; }
 .under-player p { flex:1; margin:0; min-width:160px; }
+.under-player .app-prompt { flex-basis:100%; min-width:0; color:color-mix(in srgb,var(--accent) 72%,var(--muted)); font-size:9px; letter-spacing:.015em; }
 .under-player a:hover { color:var(--accent); }
 footer { width:min(100%,1240px); margin:auto; padding:0 36px; font-size:9px; color:#abb8ae; }
 @media(max-width:720px) {

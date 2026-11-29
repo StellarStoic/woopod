@@ -67,6 +67,8 @@ When an episode publishes a Podcasting 2.0 `<podcast:transcript>` tag, clip and 
 
 Player pages open from their shared URL; there is no URL-entry form. For local testing of an app link, replace `https://woopod.com/c` with `http://localhost:8765/c/`, retaining its query. Direct public HTTPS audio links use `/p/?audio=<encoded audio URL>` without the resolver. Both players expose playback speed as a visible slider and adapt their layout to the viewport without page scrolling. Long clip notes get their own thin scrollbar only when needed, with a readable minimum 16 px font. The local server binds loopback, validates public HTTPS destinations and redirects, supports RSS/Atom/XML-base and byte-range sample playback, and limits feed fetches to 8 MB. It is a development adapter, not a deployable backend or archive snapshot store.
 
+Each browser player identifies itself as a compact Woopod companion player and directs listeners to install the Android app for the full Woopod experience.
+
 The static site can play direct audio without an API, provided the publisher and browser support it. Feed-based links require a same-origin `api/v1/clip` resolver. GitHub Pages cannot run this Python server. Production resolver response integration, snapshots and public chat are separate work; this local preview does not claim them. Android 0.17 emits full-episode `/p/` links, including a direct-audio fallback when publisher identity is unavailable. The static routes are live on woopod.com; production feed resolver integration is pending.
 
 The user approved publishing the website. Future changes must preserve changes made by other agents.
