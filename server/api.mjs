@@ -25,6 +25,7 @@
 import { matchEpisode, parseFeed, queryUsable, safeFetch, targetRefused } from "./resolver.mjs";
 import { searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
 import { chooseTranscript, parseTranscript } from "./transcript.mjs";
+import { icyEndpoint } from "./icyMetadata.mjs";
 
 export const API_CACHE_SECONDS = 300;
 const MAX_EPISODES = 300;
@@ -334,6 +335,11 @@ export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env =
         const answer = await endpoint(url.searchParams, { env, fetchImpl, rateKey });
         if (request.method !== "HEAD") return answer;
         return new Response(null, { status: answer.status, headers: answer.headers });
+    }
+    // In-stream metadata for a radio station: a JSON answer, no audio relayed. It answers any origin
+    // because the data is public and the page that wants it lives on domen.si, not here.
+    if (/^\/api\/v1\/icy\/?$/.test(url.pathname)) {
+        return icyEndpoint(request, { fetchImpl });
     }
     if (!/^\/api\/v1\/(?:clip|show|transcript)$/.test(url.pathname)) return null;
 
