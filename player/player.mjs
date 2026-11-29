@@ -7,6 +7,7 @@ const audio = $('audio');
 const mode = document.body.dataset.mode;
 const page = new URL(location.href);
 let request, controller, durationTimer, initialized = false;
+let transcriptPromise = null, transcriptRows = [], activeTranscriptRow = null;
 const status = (message, error = false) => { $('status').textContent = message; $('status').classList.toggle('error', error); };
 const icon = (id, name) => $(id).querySelector('use').setAttribute('href', `#icon-${name}`);
 const showLink = (id, value, validate = publicUrl) => {
@@ -24,6 +25,7 @@ function renderPosition() {
   $('remaining').textContent = `−${timecode(end - time)}`;
   icon('play', audio.paused ? 'play' : 'pause');
   $('play').setAttribute('aria-label', audio.paused ? (time >= end ? 'Replay' : 'Play') : 'Pause');
+  updateTranscriptPosition(time);
 }
 function showError(message) {
   clearTimeout(durationTimer);
@@ -36,6 +38,106 @@ const retry = document.createElement('button');
 retry.id = 'retry'; retry.className = 'retry'; retry.hidden = true; retry.textContent = 'Try again';
 $('status').after(retry);
 retry.addEventListener('click', () => location.reload());
+
+function transcriptQuery() {
+  const query = new URLSearchParams();
+  for (const key of ['f', 'pg', 'eg', 'ea', 'eu']) if (request?.query?.has(key)) query.set(key, request.query.get(key));
+  const language = document.documentElement.lang;
+  if (language) query.set('lang', language);
+  return query;
+}
+
+function highlightedParts(text, selected) {
+  const ranges = [];
+  const lower = text.toLowerCase();
+  for (const excerpt of String(selected || '').split(/\n+/).map(value => value.trim()).filter(Boolean)) {
+    const needle = excerpt.toLowerCase();
+    let at = 0;
+    while ((at = lower.indexOf(needle, at)) >= 0) { ranges.push([at, at + needle.length]); at += Math.max(1, needle.length); }
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  return ranges.reduce((merged, range) => {
+    const last = merged.at(-1);
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]); else merged.push(range);
+    return merged;
+  }, []);
+}
+
+function appendTranscriptText(parent, text) {
+  const ranges = highlightedParts(text, request?.highlight);
+  if (!ranges.length) { parent.textContent = text; return false; }
+  let cursor = 0;
+  for (const [start, end] of ranges) {
+    if (start > cursor) parent.append(document.createTextNode(text.slice(cursor, start)));
+    const mark = document.createElement('mark'); mark.textContent = text.slice(start, end); parent.append(mark);
+    cursor = end;
+  }
+  if (cursor < text.length) parent.append(document.createTextNode(text.slice(cursor)));
+  return true;
+}
+
+function renderTranscript(data) {
+  const copy = $('transcript-copy'); copy.replaceChildren(); transcriptRows = [];
+  let firstHighlight = null;
+  data.segments.forEach((segment, index) => {
+    const row = document.createElement('article'); row.className = 'transcript-row';
+    if (Number.isFinite(segment.start)) {
+      const seek = document.createElement('button'); seek.type = 'button'; seek.className = 'transcript-time';
+      seek.textContent = timecode(segment.start); seek.setAttribute('aria-label', `Play from ${timecode(segment.start)}`);
+      seek.addEventListener('click', () => {
+        if (!controller) { status('The episode is still loading. Try this time again in a moment.'); return; }
+        controller.seek(segment.start); controller.play();
+      }); row.append(seek);
+    }
+    const words = document.createElement('p');
+    if (segment.speaker) { const speaker = document.createElement('strong'); speaker.textContent = `${segment.speaker} `; words.append(speaker); }
+    const text = document.createElement('span');
+    if (appendTranscriptText(text, segment.text)) { row.classList.add('contains-highlight'); firstHighlight ||= row; }
+    words.append(text); row.append(words); copy.append(row);
+    transcriptRows.push({ row, start: Number.isFinite(segment.start) ? segment.start : null,
+      end: Number.isFinite(segment.end) ? segment.end : null, index });
+  });
+  $('transcript-status').textContent = data.timed
+    ? 'Tap a time to listen from that point.' : 'Publisher transcript · timing is not included.';
+  request.highlight && (firstHighlight || copy.firstElementChild)?.scrollIntoView({ block: 'center' });
+  updateTranscriptPosition(audio.currentTime);
+}
+
+function updateTranscriptPosition(time) {
+  if (!$('transcript-dialog').open || !transcriptRows.length) return;
+  const next = transcriptRows.find(item => item.start !== null && time >= item.start
+    && time < (item.end ?? transcriptRows[item.index + 1]?.start ?? Infinity));
+  if (next === activeTranscriptRow) return;
+  activeTranscriptRow?.row.classList.remove('is-current'); next?.row.classList.add('is-current'); activeTranscriptRow = next;
+}
+
+async function loadTranscript() {
+  if (transcriptPromise) return transcriptPromise;
+  transcriptPromise = (async () => {
+    $('transcript-status').textContent = 'Loading the publisher transcript…';
+    const response = await fetch(new URL(`../api/v1/transcript?${transcriptQuery()}`, location.href), {
+      signal: AbortSignal.timeout(22000), headers: { Accept: 'application/json' }, referrerPolicy: 'no-referrer'
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(resolverError(body));
+    renderTranscript(body); return body;
+  })().catch(error => {
+    transcriptPromise = null;
+    $('transcript-status').textContent = error.name === 'TimeoutError'
+      ? 'The publisher transcript took too long to load.' : error.message;
+    $('transcript-status').classList.add('error');
+    throw error;
+  });
+  return transcriptPromise;
+}
+
+function openTranscript() {
+  const dialog = $('transcript-dialog'); if (!dialog.open) dialog.showModal();
+  loadTranscript().catch(() => {});
+}
+$('open-transcript').addEventListener('click', openTranscript);
+$('close-transcript').addEventListener('click', () => $('transcript-dialog').close());
+$('transcript-dialog').addEventListener('click', event => { if (event.target === $('transcript-dialog')) $('transcript-dialog').close(); });
 
 async function startEpisode() {
 try {
@@ -93,6 +195,10 @@ try {
     const item = { url: location.href, title: metadata.title, podcast: metadata.podcast, mode, artwork: metadata.artwork || '', feed: request.feed || '' };
     addHistory(item);
     setupLikeButton(item);
+  }
+  if (metadata.hasTranscript) {
+    $('open-transcript').hidden = false;
+    if (request.highlight) queueMicrotask(openTranscript);
   }
   status('Loading the episode length…');
   durationTimer = setTimeout(() => showError('The audio is taking too long to load. Try again, or open the publisher audio.'), 22000);
@@ -171,6 +277,7 @@ function startRadio() {
   $('remaining').hidden = true;
   $('whole').hidden = true;
   $('open-conversation').hidden = true;
+  $('open-transcript').hidden = true;
   document.querySelector('.speed-control').hidden = true;
   document.querySelector('.times').hidden = true;
   $('play').disabled = false;

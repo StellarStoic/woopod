@@ -27,6 +27,7 @@
   <symbol id="icon-heart-filled" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
   <symbol id="icon-chat" viewBox="0 0 24 24"><path d="M4 4h16v13H8l-4 4Z"/><path d="M8 9h8m-8 4h5"/></symbol>
+  <symbol id="icon-transcript" viewBox="0 0 24 24"><path d="M5 3h11l4 4v14H5zm2 2v14h11V8h-3V5zm2 5h7v1.5H9zm0 3h7v1.5H9zm0 3h5v1.5H9z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
 </svg>
 <header class="site-header">
@@ -45,7 +46,7 @@
       <div class="art-caption"><span id="format">SHARED CLIP</span><span id="range-label">—</span></div>
     </div>
     <div class="listening-side">
-      <div class="metadata-top"><p class="podcast" id="podcast-name">A little room to listen</p><button id="open-conversation" class="icon-button conversation-button" aria-label="Public conversation" disabled><svg><use href="#icon-chat"/></svg></button><details class="settings"><summary aria-label="Playback settings"><svg><use href="#icon-more"/></svg></summary><div class="settings-panel"><label for="volume">Volume <output id="volume-value">100%</output></label><input id="volume" type="range" min="0" max="1" step="0.05" value="1"></div></details></div>
+      <div class="metadata-top"><p class="podcast" id="podcast-name">A little room to listen</p><button id="open-transcript" class="icon-button transcript-button" aria-label="Transcript" hidden><svg><use href="#icon-transcript"/></svg></button><button id="open-conversation" class="icon-button conversation-button" aria-label="Public conversation" disabled><svg><use href="#icon-chat"/></svg></button><details class="settings"><summary aria-label="Playback settings"><svg><use href="#icon-more"/></svg></summary><div class="settings-panel"><label for="volume">Volume <output id="volume-value">100%</output></label><input id="volume" type="range" min="0" max="1" step="0.05" value="1"></div></details></div>
       <h1 id="episode-title">Just you.<br>And a good listen.</h1>
       <p id="episode-meta" class="episode-meta">Shared with woopod</p>
       <div class="transport">
@@ -80,6 +81,11 @@
   <div id="comments" tabindex="0" aria-label="Public comments"></div>
   <div class="conversation-actions"><button id="comments-refresh" type="button">Refresh</button><button id="comments-unmute" type="button" hidden>Unmute all</button><button id="comments-older" type="button" hidden>Load older</button></div>
   <form id="comment-form"><p id="reply-target"></p><button id="cancel-reply" type="button">Cancel reply</button><label for="comment-text">Your public comment</label><textarea id="comment-text" maxlength="6000" rows="3" required></textarea><p>Posting signs a public message and sends it to Fountain and compatible relays. Your browser signer asks for approval. Clip notes in the shared link stay separate.</p><button type="submit" id="comment-send">Post publicly</button><button id="comment-retry" type="button" hidden>Retry saved post</button></form>
+</dialog>
+<dialog id="transcript-dialog" aria-labelledby="transcript-title">
+  <div class="transcript-heading"><div><p>READ ALONG</p><h2 id="transcript-title">Transcript</h2></div><button type="button" id="close-transcript" aria-label="Close transcript">×</button></div>
+  <p id="transcript-status" class="transcript-status" role="status">Loading the publisher transcript…</p>
+  <div id="transcript-copy" class="transcript-copy" tabindex="0"></div>
 </dialog>
 <audio id="audio" preload="metadata"></audio>
 </body>

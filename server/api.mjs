@@ -6,7 +6,7 @@
 //
 // The response shapes are the pages' contract, not a proposal:
 //
-//   clip  {title, podcast, audio, artwork?, episodeNumber?, summary?, date?, feed?}
+//   clip  {title, podcast, audio, artwork?, episodeNumber?, summary?, date?, feed?, hasTranscript}
 //         `title` and `podcast` are required by the player; a failure answers {error} with a status,
 //         and `resolverError()` in player/core.mjs shows that text and keeps the feed link on screen.
 //
@@ -15,16 +15,22 @@
 //         an item without a usable identity is returned without one, and the page then says that the
 //         episode cannot be opened rather than inventing a link.
 //
+//   transcript {format, language?, timed, segments:[{text, start?, end?, speaker?}]}
+//         Publisher transcript content is normalized to plain text; the page never receives HTML.
+//
 // All feed reading goes through `safeFetch` in resolver.mjs, so the protections are identical to the
 // share-card path: https only, no credentials, no unusual port, no private/numeric/.onion host, at most
 // three redirects with each hop revalidated, a byte cap, a timeout, and no entity expansion.
 
 import { matchEpisode, parseFeed, queryUsable, safeFetch, targetRefused } from "./resolver.mjs";
 import { searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
+import { chooseTranscript, parseTranscript } from "./transcript.mjs";
 
 export const API_CACHE_SECONDS = 300;
 const MAX_EPISODES = 300;
 const TEXT_LIMIT = 600;
+const TRANSCRIPT_MAX_BYTES = 8_000_000;
+const TRANSCRIPT_RESPONSE_MAX_BYTES = 4_000_000;
 
 const SITE_ORIGIN = "https://woopod.com";
 
@@ -212,7 +218,60 @@ export async function clipEndpoint(searchParams, { fetchImpl, env = {} } = {}) {
         episodeNumber: episode.episodeNumber || null,
         summary: episode.summary ? cut(episode.summary) : null,
         feed: episode.feed || null,
+        hasTranscript: Boolean(chooseTranscript(episode.transcripts)),
     });
+}
+
+/** GET /api/v1/transcript?f=…&eg|ea|eu=… — publisher transcript as safe plain-text segments. */
+export async function transcriptEndpoint(searchParams, { fetchImpl, transcriptFetchImpl, env = {} } = {}) {
+    const problem = locatorProblem(searchParams, { needsIdentity: true });
+    if (problem) return failure(problem, 400);
+    const guid = searchParams.get("eg");
+    let episode;
+    try {
+        const read = await readFeed(searchParams, fetchImpl);
+        episode = matchEpisode(read.parsed, read.finalUrl, {
+            guid,
+            atomId: searchParams.get("ea"), enclosure: searchParams.get("eu"),
+            claimedPodcast: searchParams.get("pg"),
+        });
+    } catch (error) {
+        if (error?.code !== "too_large" || !guid || !env.PI_API_KEY || !env.PI_API_SECRET) {
+            return failure(error.message, error.status || 502);
+        }
+    }
+    if (!episode && guid && env.PI_API_KEY && env.PI_API_SECRET) {
+        episode = await episodeByGuid(new URLSearchParams({ guid }), searchParams.get("f"), { env, fetchImpl });
+    }
+    if (!episode) return failure("That episode is not in this feed.", 404);
+    const reference = chooseTranscript(episode.transcripts, searchParams.get("lang"));
+    if (!reference) return failure("This episode does not publish a supported transcript.", 404);
+    if (targetRefused(reference.url)) return failure("That transcript address cannot be read.", 422);
+
+    let source;
+    try {
+        const answer = await (transcriptFetchImpl || safeFetch)(reference.url, { maxBytes: TRANSCRIPT_MAX_BYTES });
+        source = answer.body;
+    } catch (error) {
+        const message = error?.code === "too_large" ? "This transcript is too large for the web player."
+            : "The publisher transcript could not be reached.";
+        return failure(message, error?.code === "too_large" ? 422 : 502);
+    }
+    try {
+        const parsed = parseTranscript(source, reference.format);
+        const body = {
+            format: reference.format,
+            language: reference.language || null,
+            timed: parsed.timed,
+            segments: parsed.segments,
+        };
+        if (new TextEncoder().encode(JSON.stringify(body)).length > TRANSCRIPT_RESPONSE_MAX_BYTES) {
+            return failure("This transcript is too large for the web player.", 422);
+        }
+        return json(body);
+    } catch (error) {
+        return failure(error?.message || "This transcript could not be read.", 422);
+    }
 }
 
 async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
@@ -241,6 +300,8 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
         summary: mapped.description || null,
         episodeNumber: mapped.episodeNumber || null,
         feed: mapped.feedUrl || null,
+        transcripts: mapped.transcriptUrl ? [{ url: mapped.transcriptUrl, type: "" }] : [],
+        hasTranscript: Boolean(chooseTranscript(mapped.transcriptUrl ? [{ url: mapped.transcriptUrl, type: "" }] : [])),
     };
 }
 
@@ -249,7 +310,7 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
  *
  * Cached on the whole address, and — like the share route — only a GET may fill the cache.
  */
-export async function handleApi(request, { fetchImpl, env = {} } = {}) {
+export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env = {} } = {}) {
     const url = new URL(request.url);
 
     // Podcast Index search: a different contract from the page resolvers (it answers an app, not a
@@ -274,7 +335,7 @@ export async function handleApi(request, { fetchImpl, env = {} } = {}) {
         if (request.method !== "HEAD") return answer;
         return new Response(null, { status: answer.status, headers: answer.headers });
     }
-    if (!/^\/api\/v1\/(?:clip|show)$/.test(url.pathname)) return null;
+    if (!/^\/api\/v1\/(?:clip|show|transcript)$/.test(url.pathname)) return null;
 
     if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response(JSON.stringify({ error: "Only GET is allowed." }), {
@@ -297,10 +358,11 @@ export async function handleApi(request, { fetchImpl, env = {} } = {}) {
         }
     }
 
-    const endpoint = url.pathname.endsWith("/show") ? showEndpoint : clipEndpoint;
+    const endpoint = url.pathname.endsWith("/show") ? showEndpoint
+        : url.pathname.endsWith("/transcript") ? transcriptEndpoint : clipEndpoint;
     let response;
     try {
-        response = await endpoint(url.searchParams, { fetchImpl, env });
+        response = await endpoint(url.searchParams, { fetchImpl, transcriptFetchImpl, env });
     } catch (error) {
         response = failure(error?.message || "The podcast resolver is unavailable.", 502);
     }

@@ -130,6 +130,15 @@ function attribute(fragment, tag, attributeName) {
     return match ? decodeEntities(match[1]).trim() : null;
 }
 
+function transcriptReferences(fragment) {
+    return (fragment.match(/<podcast:transcript\b[^>]*\/?\s*>/gi) || []).map(tag => ({
+        url: attribute(tag, "podcast:transcript", "url"),
+        type: attribute(tag, "podcast:transcript", "type") || "",
+        language: attribute(tag, "podcast:transcript", "language") || null,
+        rel: attribute(tag, "podcast:transcript", "rel") || null,
+    })).filter(reference => reference.url);
+}
+
 /**
  * The feed's items, from a parser that cannot be made to resolve anything.
  *
@@ -167,6 +176,7 @@ export function parseFeed(xml) {
             image: attribute(body, "itunes:image", "href"),
             episodeNumber: tagText(body, "itunes:episode"),
             date: tagText(body, "pubDate") || tagText(body, "published") || tagText(body, "updated"),
+            transcripts: transcriptReferences(body),
         });
     }
     return { channelTitle, channelImage, channelDescription, podcastGuid, items };
@@ -209,6 +219,7 @@ export function matchEpisode(parsed, finalUrl, { guid, atomId, enclosure, claime
         audio: match.enclosure || null,
         summary: match.summary ? plain(match.summary) : null,
         episodeNumber: match.episodeNumber || null,
+        transcripts: match.transcripts || [],
         feed: finalUrl,
     };
 }
@@ -291,6 +302,7 @@ async function resolveByPodcastIndex(guid, requestedFeed, { env }) {
         audio: mapped.audioUrl || null,
         summary: mapped.description || null,
         episodeNumber: mapped.episodeNumber || null,
+        transcripts: mapped.transcriptUrl ? [{ url: mapped.transcriptUrl, type: "" }] : [],
         feed: mapped.feedUrl || null,
     };
 }

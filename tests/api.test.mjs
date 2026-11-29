@@ -24,6 +24,7 @@ const FEED = `<?xml version="1.0"?>
     <enclosure url="https://cdn.example.com/a.mp3" type="audio/mpeg"/>
     <description><![CDATA[<p>The <b>summary</b></p>]]></description>
     <itunes:episode>42</itunes:episode>
+    <podcast:transcript url="https://cdn.example.com/42.vtt" type="text/vtt" language="en"/>
   </item>
   <item>
     <title>Enclosure only</title>
@@ -82,6 +83,7 @@ test("/api/v1/clip returns the four fields the player requires", async () => {
     assert.equal(episode.episodeNumber, "42");
     assert.match(episode.summary, /The summary/);
     assert.equal(episode.feed, "https://feeds.example.com/feed.xml");
+    assert.equal(episode.hasTranscript, true);
 });
 
 test("a failure answers {error} with a status, because resolverError() reads that", async () => {
