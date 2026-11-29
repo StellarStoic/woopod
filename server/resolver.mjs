@@ -8,7 +8,10 @@
 
 import { episodeByGuidEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
 
-const FEED_MAX_BYTES = 8_000_000;
+// Some established publisher feeds with long back catalogues are above 8 MB (for example ~20.7 MB).
+// Keep a finite cap to preserve the Worker as a bounded resolver, but allow a realistic full catalogue
+// rather than rejecting an ordinary public podcast before its episode can be matched.
+export const FEED_MAX_BYTES = 24_000_000;
 const FEED_TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 3;
 const QUERY_MAX_BYTES = 2048;          // the same bound Android applies

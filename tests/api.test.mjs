@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { clipEndpoint, dateOf, handleApi, originAllowed, showFromFeed, showEndpoint } from "../server/api.mjs";
-import { parseFeed, safeFetch } from "../server/resolver.mjs";
+import { FEED_MAX_BYTES, parseFeed, safeFetch } from "../server/resolver.mjs";
 
 const FEED = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
@@ -178,11 +178,15 @@ test("show endpoint validates paging offsets", async () => {
 });
 
 test("feed size ceiling rejects rather than silently truncating", async () => {
+    assert.equal(FEED_MAX_BYTES, 24_000_000, "the web player accepts established ~20 MB catalog feeds but remains bounded");
     const previous = globalThis.fetch;
     try {
         globalThis.fetch = async () => new Response('12345');
         assert.equal((await safeFetch('https://example.org/feed',{maxBytes:5})).body,'12345');
         await assert.rejects(() => safeFetch('https://example.org/feed',{maxBytes:4}), e => e.code === 'too_large');
+        globalThis.fetch = async () => new Response('x'.repeat(20_700_000));
+        assert.equal((await safeFetch('https://example.org/feed')).body.length, 20_700_000,
+            "a known-sized large public feed stays usable below the new default cap");
     } finally { globalThis.fetch = previous; }
 });
 

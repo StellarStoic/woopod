@@ -89,7 +89,7 @@ The browser player does not need Google services, Google Play or an installed ap
 
 Podcast pages use `/show?f=<encoded HTTPS feed>` and the same-origin `/api/v1/show` resolver; see the workspace `docs/WEB-PLAYER.md` for the required API response and production handoff.
 
-The source supports paginated podcast episode lists (`offset`, `total`, `nextOffset`), rejects feeds above 8 MB rather than returning a partial feed, and supplies podcast-page social cards. The `woopod-share` Worker must serve `play.woopod.com/p*`, `/c*`, `/show*`, `/r*` and the player-facing `/api/v1/clip`, `/show` and `/transcript` routes. App discovery and ICY endpoints remain on `woopod.com/api/*`. A GitHub push only publishes static assets; server changes need the Worker rebundled and redeployed.
+The source supports paginated podcast episode lists (`offset`, `total`, `nextOffset`), accepts publisher feeds up to 24 MB and rejects larger feeds rather than returning a partial catalog, and supplies podcast-page social cards. The `woopod-share` Worker must serve `play.woopod.com/p*`, `/c*`, `/show*`, `/r*` and the player-facing `/api/v1/clip`, `/show` and `/transcript` routes. App discovery and ICY endpoints remain on `woopod.com/api/*`. A GitHub push only publishes static assets; server changes need the Worker rebundled and redeployed.
 
 ## Android App Links
 
