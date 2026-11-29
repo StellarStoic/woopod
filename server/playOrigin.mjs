@@ -20,6 +20,16 @@ export const PLAY_SITE_ORIGIN = "https://woopod.com";
 /** Origins allowed to call the resolvers from a page. Same-origin calls may send no Origin at all. */
 export const ALLOWED_ORIGINS = [PLAY_SITE_ORIGIN, PLAY_ORIGIN];
 
+/**
+ * Where the player origin's own root goes.
+ *
+ * The site's `/` is its presentation page — Experience, Documentation, Icons, Roadmap. That is the right front
+ * door for woopod.com and the wrong one for the host a browser opens to listen, so the root answers with the
+ * player instead. Same host, one hop: the URL a listener ends up on is `play.woopod.com/p/`, and nothing here
+ * ever names the apex.
+ */
+export const PLAY_ROOT_TARGET = "/p/";
+
 /** Paths that belong to the share pages and the API, and must never be proxied as static files. */
 const HANDLED_PATHS = [
     /^\/api\//,

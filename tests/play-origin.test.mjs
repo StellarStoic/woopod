@@ -195,3 +195,43 @@ test("the worker serves the player host itself and still passes the apex through
     assert.ok(isPlayHost("play.woopod.com"));
     assert.equal(isPlayHost("woopod.com"), false);
 });
+
+/* ---------------------------------------------------------------- the front door */
+
+test("the player origin's root goes to the player, not the site's presentation page", async () => {
+    const instance = worker({});
+    const originalFetch = globalThis.fetch;
+    const calls = [];
+    globalThis.fetch = async (input) => {
+        calls.push(String(input));
+        return new Response("<html>presentation page</html>", { status: 200, headers: { "content-type": "text/html" } });
+    };
+    try {
+        for (const path of ["/", "/index.html"]) {
+            const response = await instance.fetch(new Request(`${PLAY_ORIGIN}${path}`, { redirect: "manual" }));
+            assert.equal(response.status, 302, `${path} must answer with the player, not the marketing page`);
+            assert.equal(response.headers.get("location"), "/p/", "same host, one hop");
+            assert.equal(response.headers.get("cache-control"), "no-store");
+            assert.match(response.headers.get("x-woopod-origin"), /play/);
+        }
+        assert.equal(calls.length, 0, "the root never fetches the site's presentation page");
+
+        // the apex root is untouched: it is the presentation page, and that is correct there
+        const apex = await instance.fetch(new Request(`${SITE}/`, { redirect: "manual" }));
+        assert.equal(apex.status, 200);
+        assert.match(await apex.text(), /presentation page/);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test("the player's own share link names the player host", async () => {
+    const source = await readFile(new URL("../player/player.mjs", import.meta.url), "utf8");
+    assert.match(source, /shared\.host = 'play\.woopod\.com'/, "a shared link must point at the canonical host");
+    assert.doesNotMatch(source, /shared\.host = 'woopod\.com'/, "the apex must not be baked into the share link");
+
+    // and the conversation scoping still accepts notes written against the apex
+    const social = await readFile(new URL("../player/social.mjs", import.meta.url), "utf8");
+    assert.match(social, /host !== "woopod\.com" && host !== "play\.woopod\.com"/);
+    assert.match(social, /\^https:\\\/\\\/\(\?:play\\\.\)\?woopod\\\.com\\\/c/);
+});

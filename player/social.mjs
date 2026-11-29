@@ -1742,7 +1742,10 @@ function sameClip(a, b) {
   try {
     const locator = (value) => {
       const u = new URL(value);
-      if (u.protocol !== "https:" || u.hostname !== "woopod.com" || u.pathname.replace(/\/$/, "") !== "/c") throw Error();
+      // play is the canonical player host; woopod.com is still accepted, because notes written before the
+      // player moved to its own origin carry that hostname and must keep resolving to the same conversation
+      const host = u.hostname;
+      if (u.protocol !== "https:" || (host !== "woopod.com" && host !== "play.woopod.com") || u.pathname.replace(/\/$/, "") !== "/c") throw Error();
       const q = u.searchParams;
       if (!q.has("f") || !q.has("s") || !q.has("e") || ["eg", "ea", "eu"].filter((k) => q.has(k)).length !== 1) throw Error();
       for (const k of q.keys()) if (q.getAll(k).length !== 1) throw Error();
@@ -1754,7 +1757,7 @@ function sameClip(a, b) {
   }
 }
 function rootMatches(event, scope) {
-  if (!scope.clipRoot && scope.link.startsWith("https://woopod.com/c?")) return false;
+  if (!scope.clipRoot && /^https:\/\/(?:play\.)?woopod\.com\/c\?/.test(scope.link)) return false;
   if (event.kind === 1111) return !scope.clipRoot && values(event, "I").includes(scope.id) && values(event, "K").includes(scope.kind);
   if (event.kind !== 1) return false;
   if (scope.clipRoot) return event.id === scope.clipRoot && values(event, "r").some((url) => sameClip(url, scope.link));

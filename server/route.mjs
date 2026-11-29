@@ -8,7 +8,7 @@
 
 import { renderShareMetadata, shareMetadata } from "../player/share-metadata.mjs";
 import { handleApi, showEndpoint } from "./api.mjs";
-import { assetlinksResponse, isHandledPath, isPlayHost, playStatic } from "./playOrigin.mjs";
+import { PLAY_ROOT_TARGET, assetlinksResponse, isHandledPath, isPlayHost, playStatic } from "./playOrigin.mjs";
 import { showByFeedUrlEndpoint } from "./podcastindex.mjs";
 import { resolveEpisode } from "./resolver.mjs";
 
@@ -165,6 +165,14 @@ export function worker(env = {}) {
             // The Android app association, on both hosts: on the apex Pages serves the file, here the Worker
             // does. It must be a 200 with JSON and no redirect, or verified links stop working.
             if (url.pathname === "/.well-known/assetlinks.json") return assetlinksResponse(request);
+
+            // The player origin's root is the player, not the site's presentation page. Same host, one hop.
+            if (play && (url.pathname === "/" || url.pathname === "/index.html")) {
+                return new Response(null, {
+                    status: 302,
+                    headers: {location: PLAY_ROOT_TARGET, "cache-control": "no-store", "x-woopod-origin": "play"},
+                });
+            }
 
             const api = await handleApi(request, { env });
             if (api) return api;
