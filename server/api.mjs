@@ -23,7 +23,7 @@
 // three redirects with each hop revalidated, a byte cap, a timeout, and no entity expansion.
 
 import { matchEpisode, parseFeed, queryUsable, safeFetch, targetRefused } from "./resolver.mjs";
-import { searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
+import { searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, discoverEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
 import { chooseTranscript, parseTranscript } from "./transcript.mjs";
 import { icyEndpoint } from "./icyMetadata.mjs";
 
@@ -322,7 +322,7 @@ export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env =
     // the only route that needs secrets. It is answered before the page cache is even considered.
     // `episode` is the byguid lookup the clip/shown resolver falls back to on an oversized feed — it is
     // a route of its own, not only an internal call, or the app could not ask for it directly
-    if (/^\/api\/v1\/pi\/(?:search|categories|show|episode)\/?$/.test(url.pathname)) {
+    if (/^\/api\/v1\/pi\/(?:search|categories|show|episode|discover)\/?$/.test(url.pathname)) {
         if (request.method !== "GET" && request.method !== "HEAD") {
             return new Response(JSON.stringify({ error: "Only GET is allowed." }), {
                 status: 405,
@@ -334,6 +334,7 @@ export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env =
         const endpoint = path.endsWith('/categories') ? categoryEndpoint
             : path.endsWith('/show') ? guidEndpoint
             : path.endsWith('/episode') ? episodeByGuidEndpoint
+            : path.endsWith('/discover') ? discoverEndpoint
             : searchEndpoint;
         const answer = await endpoint(url.searchParams, { env, fetchImpl, rateKey });
         if (request.method !== "HEAD") return answer;

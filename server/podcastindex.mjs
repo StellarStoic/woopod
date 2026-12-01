@@ -1,9 +1,10 @@
 // Podcast Index search for the Woopod app, served by the same Worker as the share pages.
 //
-// Deliberately narrow. The Podcast Index has forty-odd endpoints; this file exposes two of them, one
-// query string parameter, and nothing else — no caller-supplied URL, path, header or upstream
-// parameter ever reaches the provider. That is the difference between an API and an open proxy, and
-// it is why `type`, `q` and `limit` are read by name instead of being forwarded wholesale.
+// Deliberately narrow. The Podcast Index has forty-odd endpoints; this file exposes a handful —
+// search, categories, one show, one episode, and the discovery pair — each with the parameters it
+// documents and nothing else. No caller-supplied URL, path, header or upstream parameter ever reaches
+// the provider. That is the difference between an API and an open proxy, and it is why `type`, `q`,
+// `cat`, `lang`, `since`, `before` and `limit` are read by name instead of being forwarded wholesale.
 //
 // The credentials live in Worker secrets (`PI_API_KEY`, `PI_API_SECRET`). They are read per request,
 // used once to sign the call, and never written into a response, an error, a log line or a header we
@@ -264,6 +265,103 @@ async function callProvider(path, { query, limit, param = null, params = null },
 }
 
 // Category browsing is deliberately limited to the index's category list and trending feeds.
+// ── discovery ──────────────────────────────────────────────────────────────────────────────────
+// Three provider endpoints behind one address, because the app wants one "what is out there" call and
+// not three: trending shows, the newest episodes across the index, and feeds that were just added.
+// The reply echoes the parameters it actually used, so a caller can tell a clamp from a provider cap.
+
+export const PI_PATH_TRENDING = "/api/1.0/podcasts/trending";
+export const PI_PATH_RECENT_EPISODES = "/api/1.0/recent/episodes";
+export const PI_PATH_RECENT_FEEDS = "/api/1.0/recent/feeds";
+export const PI_DISCOVER_TYPES = ["trending", "episodes", "feeds"];
+
+/**
+ * Read only the parameters this endpoint documents. Anything else the caller sends is ignored rather
+ * than forwarded, which is what keeps this from becoming a proxy for endpoints nobody chose to expose.
+ */
+export function readDiscoverRequest(searchParams) {
+    const typeRaw = String(searchParams.get("type") ?? "trending").trim().toLowerCase();
+    // the app's words for the same calls: "shows" is trending, "recent" is the newest episodes
+    const type = typeRaw === "shows" ? "trending" : typeRaw === "recent" ? "episodes" : typeRaw;
+    if (!PI_DISCOVER_TYPES.includes(type)) {
+        return { ok: false, status: 400, error: { code: "type_invalid", field: "type", message: "type is trending, episodes or feeds." } };
+    }
+
+    const limitRaw = searchParams.get("limit");
+    let limit = PI_DEFAULT_LIMIT;
+    if (limitRaw !== null && limitRaw !== "") {
+        const parsed = Number(limitRaw);
+        if (!Number.isInteger(parsed) || parsed < 1) {
+            return { ok: false, status: 400, error: { code: "limit_invalid", field: "limit", message: `limit is a whole number from 1 to ${PI_MAX_LIMIT}.` } };
+        }
+        limit = Math.min(parsed, PI_MAX_LIMIT);
+    }
+
+    const catRaw = searchParams.get("cat");
+    const category = catRaw === null || catRaw === "" ? null : String(catRaw).trim();
+    if (category !== null && !/^[1-9][0-9]{0,8}$/.test(category)) {
+        return { ok: false, status: 400, error: { code: "category_invalid", field: "cat", message: "cat is a numeric category id." } };
+    }
+
+    const langRaw = searchParams.get("lang");
+    const language = langRaw === null || langRaw === "" ? null : String(langRaw).trim().toLowerCase();
+    if (language !== null && !/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(language)) {
+        return { ok: false, status: 400, error: { code: "lang_invalid", field: "lang", message: "lang is a language code such as en or sl." } };
+    }
+
+    const stamp = (name) => {
+        const raw = searchParams.get(name);
+        if (raw === null || raw === "") return { ok: true, value: null };
+        if (!/^[0-9]{1,12}$/.test(String(raw).trim())) {
+            return { ok: false, error: { code: `${name}_invalid`, field: name, message: `${name} is a unix timestamp in seconds.` } };
+        }
+        return { ok: true, value: String(raw).trim() };
+    };
+    const since = stamp("since");
+    if (!since.ok) return { ok: false, status: 400, error: since.error };
+    const before = stamp("before");
+    if (!before.ok) return { ok: false, status: 400, error: before.error };
+
+    return { ok: true, value: { type, limit, category, language, since: since.value, before: before.value } };
+}
+
+/** GET /api/v1/pi/discover?type=trending|episodes|feeds[&cat=&lang=&since=&before=&limit=] */
+export async function discoverEndpoint(searchParams, options = {}) {
+    const { env = {}, fetchImpl = (...args) => fetch(...args), now = Date.now(), timeoutMs = PI_TIMEOUT_MS, rateKey = null } = options;
+
+    const request = readDiscoverRequest(searchParams);
+    if (!request.ok) return piJson({ error: request.error, provider: "podcastindex" }, request.status);
+    const { type, limit, category, language, since, before } = request.value;
+
+    if (!env.PI_API_KEY || !env.PI_API_SECRET) {
+        return piJson({ error: { code: "not_configured", message: "Podcast Index discovery is not configured on this deployment." }, provider: "podcastindex" }, 503);
+    }
+    if (rateKey) {
+        const verdict = rateLimit(rateKey, { now });
+        if (!verdict.allowed) return piJson({ error: { code: "rate_limited", message: "Try again shortly." }, provider: "podcastindex" }, 429, { "retry-after": String(verdict.retryAfter) });
+    }
+
+    const path = type === "episodes" ? PI_PATH_RECENT_EPISODES : type === "feeds" ? PI_PATH_RECENT_FEEDS : PI_PATH_TRENDING;
+    // `recent/episodes` takes a before-cursor; the two feed lists take a category, a language and a since.
+    const params = type === "episodes" ? { before } : { cat: category, lang: language, since };
+    const result = await callProvider(path, { query: null, limit, params },
+        { apiKey: env.PI_API_KEY, apiSecret: env.PI_API_SECRET, fetchImpl, now, timeoutMs });
+    if (!result.ok) return piJson({ error: pickError(result), provider: "podcastindex" }, result.status || 502);
+
+    const payload = result.payload || {};
+    const echo = { provider: "podcastindex", type, limit, category, language, since, before };
+
+    if (type === "episodes") {
+        const items = Array.isArray(payload.items) ? payload.items : Array.isArray(payload.episodes) ? payload.episodes : null;
+        if (!items) return piJson({ error: { code: "provider_error", message: "Unexpected response from Podcast Index." }, provider: "podcastindex" }, 502);
+        return piJson({ ...echo, results: { episodes: items.map(mapEpisode).filter(Boolean) } });
+    }
+
+    const feeds = Array.isArray(payload.feeds) ? payload.feeds : null;
+    if (!feeds) return piJson({ error: { code: "provider_error", message: "Unexpected response from Podcast Index." }, provider: "podcastindex" }, 502);
+    return piJson({ ...echo, results: { shows: feeds.map(mapShow).filter(Boolean) } });
+}
+
 export async function categoryEndpoint(searchParams, options = {}) {
     const { env = {}, fetchImpl = (...args) => fetch(...args), now = Date.now(), timeoutMs = PI_TIMEOUT_MS, rateKey = null } = options;
     const category = searchParams.get('id');
