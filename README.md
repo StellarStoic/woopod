@@ -178,3 +178,5 @@ Android 0.23.0-preview adds weekly radio schedules from saved stations: seven-da
 Android offline companions: downloading episodes also fetches publisher episode details, external chapters and the preferred supported transcript. Download-owned transcript caches are excluded from backups. Companion data remains recoverable in Bin and is removed with permanent episode deletion; publisher failures do not fail audio downloads. Existing network restrictions apply.
 
 Appearance → Booster/Zapper lets listeners choose payment terminology. The preference is included in Android full backups; it changes labels, not payment routing, signed event formats, user content or audio volume boost.
+
+Android typography refresh: 21 bundled font families, including original-source Source Sans 3, Public Sans and compact pixel-style Monocraft. Caveat renders larger; removed decorative font selections from old backups safely fall back to Inter. Font files remain excluded from backups.
