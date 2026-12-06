@@ -385,3 +385,14 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
   .player-shell .transport { padding:2px 0; gap:16px; }
   .player-shell .speed-control { padding:0; }
 }
+
+/* Mobile header: brand/homepage above the two personal-library actions. */
+@media(max-width:720px) {
+  body { grid-template-rows:auto minmax(0,1fr) 24px; }
+  .site-header { display:grid; grid-template-columns:max-content 1fr max-content; grid-template-rows:auto auto; column-gap:18px; row-gap:0; padding:10px 18px 4px; }
+  .site-header .brand { grid-column:1/3; grid-row:1; justify-self:start; }
+  .site-header .header-actions { display:contents; }
+  .site-header .header-actions>a.header-link { grid-column:3; grid-row:1; justify-self:end; }
+  .site-header #history-open { grid-column:1; grid-row:2; justify-self:start; }
+  .site-header #favorites-open { grid-column:2/4; grid-row:2; justify-self:start; }
+}
