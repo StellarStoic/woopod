@@ -174,3 +174,5 @@ Android Library navigation uses Gentleface’s library icon, with the original l
 Android hold gestures share You → Settings → Hold duration (300–5000 ms, default 1500 ms), with precise numeric entry and full-backup restore. This controls reorder handles/navigation/actions, chapter skip, Play-to-Bin and cover volume activation.
 
 Android 0.23.0-preview adds weekly radio schedules from saved stations: seven-day Library agenda, Radio Player/card shortcuts, active-playback-only switching, optional timed return, overlap validation, and replacement of unlimited slots by the next schedule. Schedules and Library menu position are included in metadata backups. This runs inside the existing playback service; it is not an idle wake-up alarm.
+
+Android offline companions: downloading episodes also fetches publisher episode details, external chapters and the preferred supported transcript. Download-owned transcript caches are excluded from backups. Companion data remains recoverable in Bin and is removed with permanent episode deletion; publisher failures do not fail audio downloads. Existing network restrictions apply.
