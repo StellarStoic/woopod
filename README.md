@@ -112,3 +112,5 @@ App integrity. Keep the debug fingerprint only while debug builds are being test
 before release — a published association is a statement that any APK signed with that certificate is
 woopod. `adb shell pm verify-app-links --re-verify dev.woopod` re-checks on the device, and
 `adb shell pm get-app-links dev.woopod` reports the state.
+
+Chapter-created clips may carry `ct`, a base64url UTF-8 chapter title (280 code points / 1024 bytes). The player displays it after the podcast name as `chapter: Title`, independently of the optional comment. It is rendered as text, never HTML.

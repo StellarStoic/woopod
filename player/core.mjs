@@ -61,6 +61,7 @@ export function parseLink(search, mode) {
     return result;
   }
   if (mode === 'clip') {
+    result.chapterTitle = decodeComment(q.get('ct'));
     result.start = seconds(q.get('s')); result.end = seconds(q.get('e'));
     if (result.end <= result.start) throw new Error('The clip must end after it starts.');
   } else if (q.has('s') || q.has('e')) throw new Error('Use a clip link to share selected times.');

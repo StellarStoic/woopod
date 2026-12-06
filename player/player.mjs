@@ -184,7 +184,7 @@ try {
     if (!metadata.title || !metadata.podcast) throw new Error('The resolver returned incomplete episode information.');
   }
   $('episode-title').textContent = metadata.title;
-  $('podcast-name').textContent = metadata.podcast;
+  $('podcast-name').textContent = metadata.podcast + (request.chapterTitle ? ` · chapter: ${request.chapterTitle}` : '');
   $('episode-meta').textContent = [metadata.episodeNumber ? `Episode ${metadata.episodeNumber}` : '', metadata.date || '', metadata.summary || ''].filter(Boolean).join(' · ');
   document.title = `${metadata.title} · woopod`;
   if (metadata.artwork) {
