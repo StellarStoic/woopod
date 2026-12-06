@@ -6911,6 +6911,7 @@ var import_qrcode = __toESM(require_browser(), 1);
 var signer = null;
 var publicKey = null;
 var accountKey = () => publicKey;
+var accountDetails = () => signer?.profile;
 async function accountSigner() {
   if (!signer) await connectAccount();
   if (!signer) throw Error("Sign in to comment.");
@@ -7117,7 +7118,7 @@ function connectAccount() {
         camera = null;
       }
     });
-    action("Private key (advanced)", async () => {
+    action("Private key", async () => {
       status.textContent = "Your key stays in this tab\u2019s memory. Prefer a signer for your main account.";
       const field = input("nsec\u2026", true);
       next("Sign in", async () => {
@@ -7140,7 +7141,7 @@ function connectAccount() {
       const field = input("Your name");
       field.maxLength = 50;
       const warning = document.createElement("p");
-      warning.textContent = "Save your secret key safely. This tab does not remember it; losing it means losing access.";
+      warning.textContent = "Save your secret key safely. This tab does not remember it. Losing the key means losing access to this particular profile and its identity. You can still create a new profile.";
       extra.append(warning);
       const secret = document.createElement("input");
       secret.type = "password";
@@ -7163,9 +7164,10 @@ function connectAccount() {
         event.tags.push(data.tag);
         const signed = finalizeEvent(event, key);
         await relayPublish("wss://nostr.woopod.com", signed);
-        await Promise.allSettled([...RELAYS.filter((x) => x !== "wss://nostr.woopod.com"), "wss://purplepag.es"].map((relay) => relayPublish(relay, signed)));
+        const publications = await Promise.allSettled([...RELAYS.filter((x) => x !== "wss://nostr.woopod.com"), "wss://purplepag.es"].map((relay) => relayPublish(relay, signed)));
         const s = local(key);
         s.displayName = name;
+        s.profile = { ...profile, relayNotice: publications.at(-1)?.status === "fulfilled" ? "" : "Profile saved to Woopod. Publishing to purplepag.es was not confirmed." };
         await done(s);
       });
     });
@@ -7181,6 +7183,7 @@ function connectAccount() {
   });
 }
 export {
+  accountDetails,
   accountKey,
   accountSigner,
   connectAccount,

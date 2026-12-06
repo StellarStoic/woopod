@@ -57,3 +57,7 @@
 .public-comment time { font-size:12px; color:var(--muted); }
 .boost-amount { color:#efc84a; font-weight:600; white-space:nowrap; font-size:14px; }
 @media(max-width:600px){#conversation { padding:16px; }#conversation .conversation-heading { top:-16px; }}
+
+.public-comment>strong { display:flex; align-items:center; gap:10px; min-height:40px; font-size:16px; }
+.comment-avatar { width:40px; height:40px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+.comment-author-name { min-width:0; overflow-wrap:anywhere; }

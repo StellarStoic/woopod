@@ -1,5 +1,6 @@
+import {cachedProfile,loadProfiles} from './profiles.mjs';
 import {cleanComment,boostDisplay,receiptReferences} from './boosts.mjs';
-import {accountSigner,connectAccount,signOut,accountKey} from './account.mjs';
+import {accountSigner,connectAccount,signOut,accountKey,accountDetails} from './account.mjs';
 import { RELAYS, verified, draft, sameUnsigned, values, thread, readDiscussion, relayPublish, relayRead } from './social.mjs';
 
 export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
@@ -17,7 +18,8 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   const scopes={episode:episodeScope,podcast:podcastScope,clip:{...episodeScope,link:shareUrl(),clipRoot:request.clipRoot||null}};
   const accountBar=document.createElement('div');accountBar.className='account-bar';
   const login=document.createElement('button');login.type='button';const logout=document.createElement('button');logout.type='button';logout.textContent='Sign out';accountBar.append(login,logout);document.querySelector('#comment-form').before(accountBar);
-  function updateAccount(){const key=accountKey();login.textContent=key?'Connected · '+key.slice(0,8)+'…':'Sign in to comment';logout.hidden=!key;}
+  let shownAccountNotice=null;
+  function updateAccount(){const key=accountKey();login.textContent=key?'Connected · '+(accountDetails()?.name||cachedProfile(key)?.name||cachedProfile(key)?.nip05||key.slice(0,8)+'…'):'Sign in to comment';if(accountDetails()?.relayNotice && shownAccountNotice!==accountDetails().relayNotice){shownAccountNotice=accountDetails().relayNotice;status.textContent=shownAccountNotice;}logout.hidden=!key;}
   login.onclick=()=>connectAccount().catch(e=>{status.textContent=e.message;});logout.onclick=signOut;window.addEventListener('woopod-account',updateAccount);updateAccount();
   let scope=scopes[scopeName], events=[], cursors={}, controller=null, parent=null, key=null, pending=null, busy=false;
   let muted=[];try{muted=JSON.parse(localStorage.getItem('woopod-social-muted')||'[]');}catch{}
@@ -29,11 +31,22 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   const scopeKey=()=>scope.clipRoot||scope.link;
   function remember(){if(pending)try{localStorage.setItem(`woopod-social-outbox:${scopeKey()}`,JSON.stringify(pending));}catch{throw Error('The browser could not save this post for a safe retry. Nothing was sent.');}}
   function restore(){pending=null;try{const saved=JSON.parse(localStorage.getItem(`woopod-social-outbox:${scopeKey()}`));if(saved&&verified(saved.event))pending=saved;}catch{}retry.hidden=!pending;}
+  function applyProfile(node){
+    const key=node.dataset.pubkey;const profile=cachedProfile(key);
+    node.textContent=profile?.name||profile?.nip05||label(key);
+    node.title=profile?.nip05?profile.nip05+' (profile claim)':key;
+    const image=node.previousElementSibling;
+    if(profile?.picture){image.src=profile.picture;image.hidden=false;image.onerror=()=>{image.hidden=true;};}
+  }
   function render(){
     unmute.hidden=!muted.length;list.replaceChildren();const rows=thread(scope,events,muted);
     if(!rows.length){const empty=document.createElement('p');empty.textContent='No public comments loaded yet.';list.append(empty);}
     for(const event of rows){const item=document.createElement('article');item.className='public-comment';
-      const author=document.createElement('strong');author.textContent=label(event.pubkey);
+      const author=document.createElement('strong');
+      const avatar=document.createElement('img');avatar.className='comment-avatar';avatar.alt='';avatar.loading='lazy';avatar.referrerPolicy='no-referrer';avatar.hidden=true;
+      const name=document.createElement('span');name.className='comment-author-name';name.dataset.pubkey=event.pubkey;
+      author.append(avatar,name);applyProfile(name);
+
       const time=document.createElement('time');time.dateTime=new Date(event.created_at*1000).toISOString();time.textContent=new Date(event.created_at*1000).toLocaleString();
       const body=document.createElement('p');body.textContent=cleanComment(event,metadata.audio,events);
       const boost=boostDisplay(event,events);
@@ -43,6 +56,7 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
       if(event.pubkey!==accountKey())item.append(button('Mute author',()=>{muted=[...new Set([...muted,event.pubkey])];try{localStorage.setItem('woopod-social-muted',JSON.stringify(muted));}catch{}render();}));
       list.append(item);
     }
+    loadProfiles(rows.map(e=>e.pubkey)).then(()=>{list.querySelectorAll('.comment-author-name').forEach(applyProfile);updateAccount();}).catch(()=>{});
     compose.disabled=busy;
     send.disabled=busy||request.demo;send.textContent=busy?'Waiting for confirmation…':scopeName==='clip'&&!scope.clipRoot?'Post clip publicly':'Post publicly';
   }

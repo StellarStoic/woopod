@@ -7,6 +7,7 @@ import {BunkerSigner,parseBunkerInput,createNostrConnectURI} from 'nostr-tools/n
 import QRCode from 'qrcode';
 let signer=null, publicKey=null;
 export const accountKey=()=>publicKey;
+export const accountDetails=()=>signer?.profile;
 export async function accountSigner(){if(!signer) await connectAccount(); if(!signer) throw Error('Sign in to comment.'); return signer;}
 export function signOut(){Promise.resolve(signer?.close?.()).catch(()=>{}); signer=null;publicKey=null;window.dispatchEvent(new Event('woopod-account'));}
 function askSigner(type,payload=''){
@@ -49,9 +50,9 @@ export function connectAccount(){
   try{while(dialog.open){const codes=await detector.detect(video);const value=codes.find(x=>x.rawValue.startsWith('bunker://'));if(value){const bp=await parseBunkerInput(value.rawValue);if(!bp)throw Error('Invalid connection.');const s=BunkerSigner.fromBunker(generateSecretKey(),bp,signerOptions);await s.connect();await done(s);break;}await new Promise(r=>setTimeout(r,200));}}
   finally{pending=false;camera?.getTracks().forEach(t=>t.stop());camera=null;}
  });
- action('Private key (advanced)',async()=>{status.textContent='Your key stays in this tab’s memory. Prefer a signer for your main account.';const field=input('nsec…',true);next('Sign in',async()=>{const value=decode(field.value.trim());field.value='';if(value.type!=='nsec')throw Error('Enter an nsec private key.');await done(local(value.data));});});
+ action('Private key',async()=>{status.textContent='Your key stays in this tab’s memory. Prefer a signer for your main account.';const field=input('nsec…',true);next('Sign in',async()=>{const value=decode(field.value.trim());field.value='';if(value.type!=='nsec')throw Error('Enter an nsec private key.');await done(local(value.data));});});
  action('Create account',async()=>{
-  const key=generateSecretKey();const seed=crypto.randomUUID();const avatar=document.createElement('img');avatar.src=profileContent('Preview',seed).picture;avatar.alt='Your generated profile picture';avatar.width=80;avatar.height=80;avatar.referrerPolicy='no-referrer';extra.append(avatar);const field=input('Your name');field.maxLength=50;const warning=document.createElement('p');warning.textContent='Save your secret key safely. This tab does not remember it; losing it means losing access.';extra.append(warning);
+  const key=generateSecretKey();const seed=crypto.randomUUID();const avatar=document.createElement('img');avatar.src=profileContent('Preview',seed).picture;avatar.alt='Your generated profile picture';avatar.width=80;avatar.height=80;avatar.referrerPolicy='no-referrer';extra.append(avatar);const field=input('Your name');field.maxLength=50;const warning=document.createElement('p');warning.textContent='Save your secret key safely. This tab does not remember it. Losing the key means losing access to this particular profile and its identity. You can still create a new profile.';extra.append(warning);
   const secret=document.createElement('input');secret.type='password';secret.readOnly=true;secret.value=nsecEncode(key);secret.setAttribute('aria-label','Secret account key');extra.append(secret);
   next('Show / hide secret',()=>{secret.type=secret.type==='password'?'text':'password';});next('Copy secret',()=>navigator.clipboard.writeText(secret.value));
   next('I saved my key — create profile',async()=>{
@@ -62,8 +63,8 @@ export function connectAccount(){
     const data=await response.json();if(data.tag?.[0]!=='woopod'||!/^[a-f0-9]{128}$/.test(data.tag[1]))throw Error('Could not authorize profile.');
     event.tags.push(data.tag);const signed=finalizeEvent(event,key);
     await relayPublish('wss://nostr.woopod.com',signed);
-    await Promise.allSettled([...RELAYS.filter(x=>x!=='wss://nostr.woopod.com'),'wss://purplepag.es'].map(relay=>relayPublish(relay,signed)));
-    const s=local(key);s.displayName=name;await done(s);
+    const publications=await Promise.allSettled([...RELAYS.filter(x=>x!=='wss://nostr.woopod.com'),'wss://purplepag.es'].map(relay=>relayPublish(relay,signed)));
+    const s=local(key);s.displayName=name;s.profile={...profile,relayNotice:publications.at(-1)?.status==='fulfilled'?'':'Profile saved to Woopod. Publishing to purplepag.es was not confirmed.'};await done(s);
   });
  });
  dialog.querySelector('.description-heading button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{abort.abort();camera?.getTracks().forEach(t=>t.stop());dialog.remove();if(!connected)reject(Error('Sign-in cancelled.'));},{once:true});document.body.append(dialog);dialog.showModal();
