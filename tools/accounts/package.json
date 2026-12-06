@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"build":"esbuild account-source.mjs --bundle --external:./social.mjs --format=esm --target=es2022 --outfile=../../player/account.mjs"},"dependencies":{"esbuild":"0.25.12","nostr-tools":"2.23.3","qrcode":"1.5.4"}}
+{"private":true,"type":"module","scripts":{"build":"esbuild account-source.mjs --bundle --external:./social.mjs --external:./profile.mjs --format=esm --target=es2022 --outfile=../../player/account.mjs"},"dependencies":{"esbuild":"0.25.12","nostr-tools":"2.23.3","qrcode":"1.5.4"}}

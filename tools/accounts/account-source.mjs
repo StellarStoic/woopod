@@ -1,3 +1,4 @@
+import {profileContent} from './profile.mjs';
 import {relayPublish,RELAYS} from './social.mjs';
 import {generateSecretKey,getPublicKey,finalizeEvent} from 'nostr-tools/pure';
 import {decode,nsecEncode,npubEncode} from 'nostr-tools/nip19';
@@ -49,12 +50,12 @@ export function connectAccount(){
  });
  action('Private key (advanced)',async()=>{status.textContent='Your key stays in this tab’s memory. Prefer a signer for your main account.';const field=input('nsec…',true);next('Sign in',async()=>{const value=decode(field.value.trim());field.value='';if(value.type!=='nsec')throw Error('Enter an nsec private key.');await done(local(value.data));});});
  action('Create account',async()=>{
-  const key=generateSecretKey();const field=input('Your name');const warning=document.createElement('p');warning.textContent='Save your secret key safely. This tab does not remember it; losing it means losing access.';extra.append(warning);
+  const key=generateSecretKey();const seed=crypto.randomUUID();const avatar=document.createElement('img');avatar.src=profileContent('Preview',seed).picture;avatar.alt='Your generated profile picture';avatar.width=80;avatar.height=80;avatar.referrerPolicy='no-referrer';extra.append(avatar);const field=input('Your name');field.maxLength=50;const warning=document.createElement('p');warning.textContent='Save your secret key safely. This tab does not remember it; losing it means losing access.';extra.append(warning);
   const secret=document.createElement('input');secret.type='password';secret.readOnly=true;secret.value=nsecEncode(key);secret.setAttribute('aria-label','Secret account key');extra.append(secret);
   next('Show / hide secret',()=>{secret.type=secret.type==='password'?'text':'password';});next('Copy secret',()=>navigator.clipboard.writeText(secret.value));
   next('I saved my key — create profile',async()=>{
-    const name=field.value.trim().slice(0,128);if(!name)throw Error('Choose a name.');
-    const event={pubkey:getPublicKey(key),created_at:Math.floor(Date.now()/1000),kind:0,tags:[],content:JSON.stringify({name,about:'#woopod clan'})};
+    const profile=profileContent(field.value,seed);const name=profile.name;
+    const event={pubkey:getPublicKey(key),created_at:Math.floor(Date.now()/1000),kind:0,tags:[],content:JSON.stringify(profile)};
     const response=await fetch('/api/v1/admission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('Account publishing is temporarily unavailable. Keep your saved key and try again.');
     const data=await response.json();if(data.tag?.[0]!=='woopod'||!/^[a-f0-9]{128}$/.test(data.tag[1]))throw Error('Could not authorize profile.');

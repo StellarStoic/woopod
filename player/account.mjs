@@ -2103,6 +2103,7 @@ var require_browser = __commonJS({
 });
 
 // ../woopod-account-build/account-source.mjs
+import { profileContent } from "./profile.mjs";
 import { relayPublish, RELAYS } from "./social.mjs";
 
 // ../woopod-account-build/node_modules/@noble/hashes/utils.js
@@ -7127,7 +7128,16 @@ function connectAccount() {
     });
     action("Create account", async () => {
       const key = generateSecretKey();
+      const seed = crypto.randomUUID();
+      const avatar = document.createElement("img");
+      avatar.src = profileContent("Preview", seed).picture;
+      avatar.alt = "Your generated profile picture";
+      avatar.width = 80;
+      avatar.height = 80;
+      avatar.referrerPolicy = "no-referrer";
+      extra.append(avatar);
       const field = input("Your name");
+      field.maxLength = 50;
       const warning = document.createElement("p");
       warning.textContent = "Save your secret key safely. This tab does not remember it; losing it means losing access.";
       extra.append(warning);
@@ -7142,9 +7152,9 @@ function connectAccount() {
       });
       next("Copy secret", () => navigator.clipboard.writeText(secret.value));
       next("I saved my key \u2014 create profile", async () => {
-        const name = field.value.trim().slice(0, 128);
-        if (!name) throw Error("Choose a name.");
-        const event = { pubkey: getPublicKey(key), created_at: Math.floor(Date.now() / 1e3), kind: 0, tags: [], content: JSON.stringify({ name, about: "#woopod clan" }) };
+        const profile = profileContent(field.value, seed);
+        const name = profile.name;
+        const event = { pubkey: getPublicKey(key), created_at: Math.floor(Date.now() / 1e3), kind: 0, tags: [], content: JSON.stringify(profile) };
         const response = await fetch("/api/v1/admission", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event), signal: AbortSignal.timeout(1e4) });
         if (!response.ok) throw Error("Account publishing is temporarily unavailable. Keep your saved key and try again.");
         const data = await response.json();
