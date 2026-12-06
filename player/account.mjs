@@ -6954,7 +6954,19 @@ function connectAccount() {
     let camera = null;
     const abort = new AbortController();
     const done = async (s) => {
-      const key = await s.getPublicKey();
+      status.textContent = "Signer connected. Confirming your account\u2026";
+      let timer;
+      let key;
+      try {
+        key = await Promise.race([s.getPublicKey(), new Promise((_, reject2) => {
+          timer = setTimeout(() => reject2(Error("The signer has not returned your account identity. Approve get_public_key in your signer, then reconnect.")), 3e4);
+        })]);
+      } catch (error) {
+        await s.close?.();
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
       if (!/^[a-f0-9]{64}$/.test(key)) throw Error("Invalid public key.");
       if (!dialog.open) {
         s.close?.();
@@ -6967,6 +6979,24 @@ function connectAccount() {
       dialog.close();
       resolve(s);
     };
+    const signerOptions = { onauth: (url) => {
+      const link = document.createElement("a");
+      let parsed;
+      try {
+        parsed = new URL(url);
+        if (parsed.protocol !== "https:") throw Error();
+      } catch {
+        status.textContent = "The signer returned an invalid approval link.";
+        return;
+      }
+      link.href = parsed.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Approve connection in your signer";
+      link.className = "account-link";
+      extra.append(link);
+      status.textContent = "Your signer needs another approval. Open the link below, then return here.";
+    } };
     const action = (name, fn) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -6979,7 +7009,7 @@ function connectAccount() {
         try {
           await fn();
         } catch (e) {
-          status.textContent = e.message || "Connection failed.";
+          status.textContent = e.name === "TimeoutError" ? "Connection timed out. Generate a new QR code and try again." : e.message || "Connection failed.";
         }
       };
     };
@@ -7022,7 +7052,10 @@ function connectAccount() {
     });
     action("Connect with QR code", async () => {
       const key = generateSecretKey(), secret = crypto.randomUUID();
-      const uri = createNostrConnectURI({ clientPubkey: getPublicKey(key), secret, relays: ["wss://relay.nsec.app"], name: "Woopod", url: location.origin, perms: ["sign_event:1"] });
+      const uri = createNostrConnectURI({ clientPubkey: getPublicKey(key), secret, relays: ["wss://relay.nsec.app"], name: "Woopod", url: location.origin, perms: ["get_public_key", "sign_event:1"] });
+      const waiting = BunkerSigner.fromURI(key, uri, signerOptions, AbortSignal.any([abort.signal, AbortSignal.timeout(12e4)]));
+      waiting.catch(() => {
+      });
       const canvas = document.createElement("canvas");
       extra.append(canvas);
       await import_qrcode.default.toCanvas(canvas, uri, { width: 240, margin: 2 });
@@ -7033,7 +7066,8 @@ function connectAccount() {
       status.textContent = "Scan with your remote signer. Waiting for approval\u2026";
       pending = true;
       try {
-        const s = await BunkerSigner.fromURI(key, uri, {}, abort.signal);
+        const s = await waiting;
+        status.textContent = "Approval received. Confirming your account\u2026";
         await done(s);
       } finally {
         pending = false;
@@ -7045,7 +7079,7 @@ function connectAccount() {
       next("Connect", async () => {
         const bp = await parseBunkerInput(field.value.trim());
         if (!bp) throw Error("Invalid connection.");
-        const s = BunkerSigner.fromBunker(generateSecretKey(), bp);
+        const s = BunkerSigner.fromBunker(generateSecretKey(), bp, signerOptions);
         await s.connect();
         await done(s);
       });
@@ -7068,7 +7102,7 @@ function connectAccount() {
           if (value) {
             const bp = await parseBunkerInput(value.rawValue);
             if (!bp) throw Error("Invalid connection.");
-            const s = BunkerSigner.fromBunker(generateSecretKey(), bp);
+            const s = BunkerSigner.fromBunker(generateSecretKey(), bp, signerOptions);
             await s.connect();
             await done(s);
             break;
