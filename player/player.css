@@ -300,3 +300,18 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .account-extra canvas { width:240px; max-width:100%; height:auto; }
 .account-status { color:var(--accent); }
 .account-bar { display:flex; gap:12px; margin:16px 0; }
+
+/* The account buttons and homepage link share one header treatment. */
+.site-header .header-actions .header-link {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  min-height:36px; margin:0; padding:6px 0; border:0; background:none;
+  font-family:inherit; font-size:14px; font-weight:400; line-height:1.4;
+  letter-spacing:0; color:var(--muted); text-decoration:none; white-space:nowrap;
+}
+.site-header .header-actions .header-link span { margin:0; font:inherit; line-height:inherit; }
+.site-header .header-actions .header-link:hover { color:var(--accent); }
+@media(max-width:720px) {
+  .site-header .header-actions { gap:10px; }
+  .site-header .header-actions .header-link { font-size:12px; }
+}
+@media(max-width:380px) { .site-header .header-actions { gap:7px; } .site-header { padding-inline:12px; } }
