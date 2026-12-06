@@ -79,7 +79,7 @@ function appendTranscriptText(parent, text) {
 }
 
 function renderTranscript(data) {
-  const copy = $('transcript-copy'); copy.replaceChildren(); transcriptRows = [];
+  const copy = $('transcript-copy'); copy.replaceChildren(); transcriptRows = []; activeTranscriptRow = null;
   let firstHighlight = null;
   data.segments.forEach((segment, index) => {
     const row = document.createElement('article'); row.className = 'transcript-row';
@@ -101,16 +101,17 @@ function renderTranscript(data) {
   });
   $('transcript-status').textContent = data.timed
     ? 'Tap a time to listen from that point.' : 'Publisher transcript · timing is not included.';
-  request.highlight && (firstHighlight || copy.firstElementChild)?.scrollIntoView({ block: 'center' });
+  if(request.highlight && (firstHighlight || copy.firstElementChild)) centreTranscriptRow(firstHighlight || copy.firstElementChild);
   updateTranscriptPosition(audio.currentTime);
 }
 
 function updateTranscriptPosition(time) {
-  if (!$('transcript-dialog').open || !transcriptRows.length) return;
+  if (!$('transcript-dialog') || $('transcript-dialog').hidden || !transcriptRows.length) return;
   const next = transcriptRows.find(item => item.start !== null && time >= item.start
     && time < (item.end ?? transcriptRows[item.index + 1]?.start ?? Infinity));
   if (next === activeTranscriptRow) return;
   activeTranscriptRow?.row.classList.remove('is-current'); next?.row.classList.add('is-current'); activeTranscriptRow = next;
+  if(next) centreTranscriptRow(next.row);
 }
 
 async function loadTranscript() {
@@ -133,13 +134,34 @@ async function loadTranscript() {
   return transcriptPromise;
 }
 
+function centreTranscriptRow(row) {
+  const copy = $('transcript-copy');
+  const target = row.getBoundingClientRect().top - copy.getBoundingClientRect().top + copy.scrollTop - (copy.clientHeight - row.clientHeight) / 2;
+  copy.scrollTo({top:Math.max(0,target),behavior:'smooth'});
+}
+function closeTranscript() {
+  const panel = $('transcript-dialog'); if(panel) panel.hidden = true;
+  document.querySelector('.art-side')?.classList.remove('show-transcript');
+  document.querySelector('.player-shell')?.classList.remove('show-transcript');
+}
 function openTranscript() {
-  const dialog = $('transcript-dialog'); if (!dialog.open) dialog.showModal();
-  loadTranscript().catch(() => {});
+  let panel = $('transcript-dialog');
+  const art = document.querySelector('.art-side');
+  if(!panel || !art) return;
+  if(panel.tagName === 'DIALOG') {
+    const inline = document.createElement('section');
+    inline.id = panel.id; inline.className = 'inline-transcript'; inline.setAttribute('aria-label','Transcript');
+    inline.append(...panel.childNodes); panel.replaceWith(inline); art.append(inline); panel = inline;
+  }
+  panel.hidden = false;
+  art.classList.add('show-transcript'); document.querySelector('.player-shell').classList.add('show-transcript');
+  loadTranscript().then(() => {
+    updateTranscriptPosition(audio.currentTime);
+    if(activeTranscriptRow) centreTranscriptRow(activeTranscriptRow.row);
+  }).catch(() => {});
 }
 $('open-transcript')?.addEventListener('click', openTranscript);
-$('close-transcript')?.addEventListener('click', () => $('transcript-dialog').close());
-$('transcript-dialog')?.addEventListener('click', event => { if (event.target === $('transcript-dialog')) $('transcript-dialog').close(); });
+$('close-transcript')?.addEventListener('click', closeTranscript);
 
 async function startEpisode() {
 try {

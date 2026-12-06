@@ -270,3 +270,25 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .chapter-title { flex:0 1 auto; margin:0 0 6px; color:var(--accent); font-size:clamp(14px,1.6vw,18px); line-height:1.45; overflow-wrap:anywhere; max-height:4.35em; overflow-y:auto; }
 
 #like svg { width:24px; height:24px; display:block; }
+
+/* Transcript replaces the art without covering playback controls. */
+.art-side.show-transcript { position:relative; min-width:0; align-self:stretch; }
+.art-side.show-transcript>.artwork,.art-side.show-transcript>.art-caption { visibility:hidden; }
+#transcript-dialog.inline-transcript { position:absolute; inset:0; display:flex; flex-direction:column; width:100%; height:100%; max-height:none; max-width:none; margin:0; border:0; border-radius:10px; background:var(--ground); }
+.inline-transcript .transcript-heading { min-height:0; padding:8px 10px; background:transparent; }
+.inline-transcript .transcript-heading p { display:none; }
+.inline-transcript .transcript-heading h2 { font-size:16px; }
+.inline-transcript #close-transcript { font-size:24px; padding:0 4px; }
+.inline-transcript .transcript-status { min-height:0; font-size:12px; padding:8px 10px; }
+.inline-transcript .transcript-copy { flex:1; min-height:0; height:auto; padding:30% 6px; }
+.inline-transcript .transcript-row { display:block; padding:10px 8px; border-radius:0; }
+.inline-transcript .transcript-row>p { font-size:16px; line-height:1.6; }
+.inline-transcript .transcript-time { font-size:11px; margin-bottom:4px; }
+.inline-transcript .transcript-row.is-current { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); border-left-color:var(--accent); }
+.player-shell.compact-copy.show-transcript { grid-template-columns:minmax(140px,.84fr) minmax(0,1.16fr); grid-template-areas:"art meta" "art title" "art detail" "art transport" "art timeline" "art times" "art speed" "art status" "art whole"; }
+.player-shell.compact-copy.show-transcript .art-side { display:flex; }
+@media(max-width:720px) {
+ .player-shell.show-transcript,.player-shell.compact-copy.show-transcript { grid-template-columns:minmax(120px,1fr) minmax(0,1fr); grid-template-areas:"art meta" "art title" "art detail" "transport transport" "timeline timeline" "times times" "speed speed" "status status" "whole whole"; }
+ .inline-transcript .transcript-status { display:none; }
+ .inline-transcript .transcript-row>p { font-size:14px; }
+}

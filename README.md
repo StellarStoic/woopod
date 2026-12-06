@@ -126,3 +126,5 @@ Cached-page compatibility: optional chapter labels and menu controls must never 
 Favourites use the exact Android broken-heart vector and bundled Gentleface `heart-beat-filled` 2.4-second SMIL animation. Reduced-motion preferences show a static filled heart. Browser favourites remain device-local.
 
 Clips continue playing when switching tabs or apps; Woopod does not pause on visibility changes or reject background Play. Clip endpoint timers and media-event boundary checks remain active. Browser/OS background restrictions can still affect playback.
+
+Selecting Transcript replaces the cover area with an inline scrollable transcript while retaining transport controls. The current timed segment uses the accent colour and follows in the centre; timestamps seek playback. Close restores the cover. Untimed transcripts remain readable without invented sync.
