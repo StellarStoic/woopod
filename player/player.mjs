@@ -369,6 +369,7 @@ function fitCopy() {
   const quote = $('quote');
   const scrolling = quote.scrollHeight > quote.clientHeight + 1;
   if (scrolling) quote.tabIndex = 0; else quote.removeAttribute('tabindex');
+  if(window.matchMedia('(max-width:720px)').matches) { $('episode-title').style.fontSize=''; return; }
   if (!fit('episode-title', 14)) {
     shell.classList.add('compact-copy');
     fit('episode-title', 12);

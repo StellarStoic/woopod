@@ -346,3 +346,42 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .description-copy h1,.description-copy h2,.description-copy h3 { font-size:1.2em; line-height:1.4; margin:1em 0 .5em; letter-spacing:0; }
 .description-copy pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 .description-copy table { display:block; max-width:100%; overflow-x:auto; }
+
+/* Handheld player: titles, artwork/transcript, transport, then secondary details. */
+@media(max-width:720px) {
+  .player-shell,
+  .player-shell.compact-copy,
+  .player-shell.show-transcript,
+  .player-shell.compact-copy.show-transcript {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"meta" "title" "art" "transport" "timeline" "times" "speed" "detail" "status" "whole";
+    grid-template-rows:auto auto minmax(64px,1fr) auto 24px auto auto auto auto auto;
+    height:100%; min-height:0; max-height:none; padding:14px 16px; row-gap:6px; column-gap:0;
+  }
+  .player-shell .art-side,
+  .player-shell.compact-copy .art-side,
+  .player-shell.compact-copy.show-transcript .art-side {
+    display:flex; grid-area:art; min-height:0; width:100%; gap:0;
+  }
+  .player-shell .artwork { width:min(100cqw,100cqh); max-width:320px; }
+  .player-shell .art-caption { display:none; }
+  .episode-heading { justify-content:flex-start; max-height:120px; overflow-y:auto; flex-shrink:0; }
+  .player-shell h1 { font-size:clamp(20px,5.5vw,28px); line-height:1.2; margin:4px 0; max-height:none; flex-shrink:0; }
+  .player-shell .chapter-title { font-size:14px; flex-shrink:0; }
+  .player-shell .metadata-top { align-items:center; }
+  .player-shell .podcast { font-size:14px; }
+  .player-shell .transport { padding:5px 0; gap:20px; }
+  .player-shell .timeline,.player-shell .timeline input { height:24px; }
+  .player-shell .timeline-rail { top:11px; }
+  .player-shell .episode-meta { font-size:12px; }
+  .inline-transcript .transcript-row>p { font-size:16px; }
+  .inline-transcript .transcript-status { display:none; }
+  .under-player .app-prompt { font-size:13px; padding-top:6px; margin:4px 0; }
+}
+@media(max-width:720px) and (max-height:660px) {
+  .player-shell,.player-shell.compact-copy,.player-shell.show-transcript,.player-shell.compact-copy.show-transcript { padding:8px 12px; row-gap:3px; }
+  .player-shell h1 { font-size:20px; }
+  .episode-heading { max-height:88px; }
+  .player-shell .transport { padding:2px 0; gap:16px; }
+  .player-shell .speed-control { padding:0; }
+}
