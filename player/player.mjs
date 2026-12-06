@@ -221,7 +221,7 @@ try {
     chapterTitle.textContent = request.chapterTitle ? `Chapter: ${request.chapterTitle}` : '';
   }
   $('episode-meta').textContent = [metadata.episodeNumber ? `Episode ${metadata.episodeNumber}` : '', metadata.date || ''].filter(Boolean).join(' · ');
-  mountDescription($('open-description'), metadata.title, metadata.summary);
+  mountDescription($('open-description'), metadata.title, metadata.descriptionHtml || metadata.summary);
   document.title = `${metadata.title} · woopod`;
   if (metadata.artwork) {
     try { $('cover').src = publicUrl(metadata.artwork); $('cover').referrerPolicy = 'no-referrer'; $('cover').hidden = false; $('cover').onerror = () => { $('cover').hidden = true; }; } catch { /* Keep branded fallback. */ }

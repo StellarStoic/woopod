@@ -175,7 +175,7 @@ export function parseFeed(xml) {
             enclosure: attribute(enclosureTag, "enclosure", "url")
                 || attribute(enclosureTag, "media:content", "url")
                 || (atomEnclosure ? attribute(atomEnclosure, "link", "href") : null),
-            summary: tagText(body, "description") || tagText(body, "summary") || tagText(body, "content"),
+            summary: [tagText(body, "content:encoded"), tagText(body, "description"), tagText(body, "summary"), tagText(body, "content")].filter(Boolean).sort((a,b)=>b.length-a.length)[0] || null,
             image: attribute(body, "itunes:image", "href"),
             episodeNumber: tagText(body, "itunes:episode"),
             date: tagText(body, "pubDate") || tagText(body, "published") || tagText(body, "updated"),
@@ -222,6 +222,7 @@ export function matchEpisode(parsed, finalUrl, { guid, atomId, enclosure, claime
         artwork: match.image || parsed.channelImage || null,
         audio: match.enclosure || null,
         summary: match.summary ? plain(match.summary) : null,
+        descriptionHtml: match.summary || null,
         episodeNumber: match.episodeNumber || null,
         chaptersUrl: match.chaptersUrl || null,
         transcripts: match.transcripts || [],

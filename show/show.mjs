@@ -25,7 +25,7 @@ function render(show, append = false) {
     mountConversation({request:{mode:'show',feed},metadata:{podcastGuid:show.podcastGuid,podcast:show.title,title:show.title,feed},shareUrl:()=>location.href});
     $('open-conversation').disabled=false;commentsMounted=true;
   }
-  mountDescription($('open-description'), show.title || 'Podcast', show.description);
+  mountDescription($('open-description'), show.title || 'Podcast', show.descriptionHtml || show.description);
   if (show.artwork) try { $('cover').src = publicUrl(show.artwork); } catch {}
   $('cover').onerror = () => { $('cover').onerror = null; $('cover').src = '../assets/app-icon-dark.png'; };
   const list = Array.isArray(show.episodes) ? show.episodes : [];

@@ -80,7 +80,8 @@ export function showFromFeed(parsed, finalUrl, offset = 0) {
                     : null;
         const episode = {
             title: cut(item.title, 300),
-            description: item.summary ? cut(item.summary) : null,
+            description: item.summary ? stripMarkup(item.summary) : null,
+            descriptionHtml: item.summary || null,
             date: dateOf(item.date),
             number: item.episodeNumber ? stripMarkup(item.episodeNumber).slice(0, 20) : null,
             ...(identity || {}),
@@ -89,7 +90,8 @@ export function showFromFeed(parsed, finalUrl, offset = 0) {
     }
     return {
         title: cut(parsed.channelTitle, 300) || "Podcast",
-        description: parsed.channelDescription ? cut(parsed.channelDescription, 1200) : null,
+        description: parsed.channelDescription ? stripMarkup(parsed.channelDescription) : null,
+        descriptionHtml: parsed.channelDescription || null,
         artwork: parsed.channelImage || null,
         podcastGuid: parsed.podcastGuid || null,
         feed: finalUrl,
@@ -222,7 +224,8 @@ export async function clipEndpoint(searchParams, { fetchImpl, env = {} } = {}) {
         audio: episode.audio,
         artwork: episode.artwork || null,
         episodeNumber: episode.episodeNumber || null,
-        summary: episode.summary ? cut(episode.summary) : null,
+        summary: episode.summary || null,
+        descriptionHtml: episode.descriptionHtml || null,
         feed: episode.feed || null,
         hasTranscript: Boolean(chooseTranscript(episode.transcripts)),
         hasChapters: Boolean(episode.chaptersUrl),
@@ -322,6 +325,7 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
         artwork: mapped.artwork || null,
         audio: mapped.audioUrl || null,
         summary: mapped.description || null,
+        descriptionHtml: mapped.description || null,
         episodeNumber: mapped.episodeNumber || null,
         feed: mapped.feedUrl || null,
         transcripts: mapped.transcriptUrl ? [{ url: mapped.transcriptUrl, type: "" }] : [],

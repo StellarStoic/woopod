@@ -66,3 +66,13 @@
 .account-dialog .remember-account input { width:auto; margin:0; accent-color:var(--accent); }
 
 [hidden] { display:none!important; }
+
+.description-dialog:has(.description-copy) { overflow:hidden; display:flex; flex-direction:column; }
+.description-dialog:has(.description-copy):not([open]) { display:none; }
+.description-heading { flex-shrink:0; }
+.description-copy { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; white-space:pre-wrap; }
+.description-copy p { margin:0 0 1em; }
+.description-copy a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.description-copy h1,.description-copy h2,.description-copy h3 { font-size:1.2em; line-height:1.4; margin:1em 0 .5em; letter-spacing:0; }
+.description-copy pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.description-copy table { display:block; max-width:100%; overflow-x:auto; }

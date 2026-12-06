@@ -173,7 +173,7 @@ test("a show keeps its identity and its real feed address", () => {
     assert.equal(mapped.lastUpdate, new Date(1762990000 * 1000).toISOString());
     assert.equal(mapped.episodeCount, 512);
     // the description is trimmed rather than dumped
-    assert.ok(mapped.description.length <= 400, `description was ${mapped.description.length}`);
+    assert.equal(mapped.description.length, 600, "full provider description is preserved");
     // a feed whose address is refused keeps what identifies it, loses only the address
     const hostile = mapShow({ ...feed, url: "http://10.0.0.5/feed.xml" });
     assert.equal(hostile.feedUrl, null);
