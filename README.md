@@ -170,3 +170,5 @@ Player control hover titles identify restart, rewind 15 seconds, forward 30 seco
 Android 0.22.130: Playlist unsubscribe offers ordinary Unsubscribe or a second-confirmed Unsubscribe & delete. The latter cancels downloads, permanently removes that podcast’s local files (including Bin copies), removes all its Playlist entries including streamed episodes, and unsubscribes. X and outside tap dismiss confirmation. Other shows, bookmarks and comments are preserved.
 
 Android Library navigation uses Gentleface’s library icon, with the original library-lean animation only while selected. The presentation illustrations use its matching static drawing.
+
+Android hold gestures share You → Settings → Hold duration (300–5000 ms, default 1500 ms), with precise numeric entry and full-backup restore. This controls reorder handles/navigation/actions, chapter skip, Play-to-Bin and cover volume activation.
