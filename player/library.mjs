@@ -1,3 +1,4 @@
+import {renderHeart} from './heart.mjs';
 const HISTORY_KEY = 'woopod-history';
 const FAVORITES_KEY = 'woopod-favorites';
 const MAX_HISTORY = 100;
@@ -74,7 +75,7 @@ export function setupLikeButton(item) {
     const favorited = isFavorite(item.url);
     like.setAttribute('aria-pressed', String(favorited));
     like.setAttribute('aria-label', favorited ? 'Remove from favourites' : 'Add to favourites');
-    like.querySelector('use').setAttribute('href', favorited ? '#icon-heart-filled' : '#icon-heart');
+    renderHeart(like, favorited);
     like.classList.toggle('liked', favorited);
   }
   like.disabled = false;

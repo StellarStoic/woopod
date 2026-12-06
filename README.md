@@ -122,3 +122,5 @@ Player options: Description, Transcript (when available), and Comments appear as
 Chapters: compact labelled player-menu entry opens publisher JSON chapters, with seekable timestamps inside the current playback bounds. Requires the updated Worker (`server/api.mjs`, `server/resolver.mjs`, new `server/chapters.mjs`) to expose `hasChapters` and GET `/api/v1/chapters` with the same `f` + `eg|ea|eu` locator. Glavca must rebuild/redeploy the Worker; pushing static pages alone does not deploy this API. Existing public-destination validation, 2 MB cap and timeouts apply.
 
 Cached-page compatibility: optional chapter labels and menu controls must never block audio initialization when edge-cached share HTML predates the current player script. The player inserts a missing shared-chapter label when needed and guards optional controls.
+
+Favourites use the exact Android broken-heart vector and bundled Gentleface `heart-beat-filled` 2.4-second SMIL animation. Reduced-motion preferences show a static filled heart. Browser favourites remain device-local.

@@ -18,3 +18,5 @@
 .details { font-size:17px; line-height:1.75; }
 .episode-title { font-size:1.15rem; line-height:1.5; }
 .header-link,.library-item-meta,footer { font-size:14px; }
+
+#like svg { width:24px; height:24px; display:block; }
