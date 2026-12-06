@@ -164,3 +164,5 @@ Descriptions are no longer truncated at 400/600/1200 characters in the Podcast I
 Mobile player layout (≤720px) stacks podcast/episode/chapter headings, cover or inline transcript, playback controls and secondary details vertically. The cover uses the remaining viewport space; long headings can scroll without hiding the artwork. Desktop retains its two-column layout.
 
 On mobile player pages the header has two rows: logo and Made for listening above History and Favourites. Desktop navigation stays on one row.
+
+Player control hover titles identify restart, rewind 15 seconds, forward 30 seconds, playback speed, and current play/pause/replay and favourite states. Accessible labels stay synchronized.

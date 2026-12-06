@@ -75,6 +75,7 @@ export function setupLikeButton(item) {
     const favorited = isFavorite(item.url);
     like.setAttribute('aria-pressed', String(favorited));
     like.setAttribute('aria-label', favorited ? 'Remove from favourites' : 'Add to favourites');
+    like.title=favorited ? 'Remove from favourites' : 'Add to favourites';
     renderHeart(like, favorited);
     like.classList.toggle('liked', favorited);
   }

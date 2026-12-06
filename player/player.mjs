@@ -11,6 +11,7 @@ const page = new URL(location.href);
 let request, controller, durationTimer, initialized = false;
 let transcriptPromise = null, transcriptRows = [], activeTranscriptRow = null;
 const status = (message, error = false) => { $('status').textContent = message; $('status').classList.toggle('error', error); };
+const controlLabel=(id,label)=>{const control=$(id);control.setAttribute('aria-label',label);control.title=label;};
 const icon = (id, name) => $(id).querySelector('use').setAttribute('href', `#icon-${name}`);
 const showLink = (id, value, validate = publicUrl) => {
   if (!value) return;
@@ -26,7 +27,7 @@ function renderPosition() {
   $('current').textContent = timecode(time);
   $('remaining').textContent = `−${timecode(end - time)}`;
   icon('play', audio.paused ? 'play' : 'pause');
-  $('play').setAttribute('aria-label', audio.paused ? (time >= end ? 'Replay' : 'Play') : 'Pause');
+  controlLabel('play', audio.paused ? (time >= end ? 'Replay' : 'Play') : 'Pause');
   updateTranscriptPosition(time);
 }
 function showError(message) {
@@ -333,7 +334,7 @@ function startRadio() {
 }
 function renderRadio() {
   icon('play', audio.paused ? 'play' : 'pause');
-  $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+  controlLabel('play', audio.paused ? 'Play' : 'Pause');
 }
 
 if (mode === 'radio') startRadio(); else startEpisode();

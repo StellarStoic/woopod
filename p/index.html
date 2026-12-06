@@ -55,15 +55,15 @@
       <div class="episode-heading"><h1 id="episode-title">Just you.<br>And a good listen.</h1><p id="chapter-title" class="chapter-title" hidden></p></div>
       <p id="episode-meta" class="episode-meta">Shared with woopod</p>
       <div class="transport">
-        <button class="icon-button secondary restart" id="restart" aria-label="Restart" disabled><svg><use href="#icon-restart"/></svg></button>
-        <button class="icon-button skip" id="back" aria-label="Back 15 seconds" disabled><svg><use href="#icon-back"/></svg></button>
-        <button class="play-button" id="play" aria-label="Play" disabled><svg><use href="#icon-play"/></svg></button>
-        <button class="icon-button skip" id="forward" aria-label="Forward 30 seconds" disabled><svg><use href="#icon-forward"/></svg></button>
-        <button class="icon-button secondary" id="like" aria-label="Add to favourites" aria-pressed="false" disabled><svg><use href="#icon-heart"/></svg></button>
+        <button class="icon-button secondary restart" id="restart" aria-label="Back to start" disabled title="Back to start"><svg><use href="#icon-restart"/></svg></button>
+        <button class="icon-button skip" id="back" aria-label="Rewind 15 sec" disabled title="Rewind 15 sec"><svg><use href="#icon-back"/></svg></button>
+        <button class="play-button" id="play" aria-label="Play" disabled title="Play"><svg><use href="#icon-play"/></svg></button>
+        <button class="icon-button skip" id="forward" aria-label="Forward 30 sec" disabled title="Forward 30 sec"><svg><use href="#icon-forward"/></svg></button>
+        <button class="icon-button secondary" id="like" aria-label="Add to favourites" aria-pressed="false" disabled title="Add to favourites"><svg><use href="#icon-heart"/></svg></button>
       </div>
       <div class="timeline" id="timeline"><div class="timeline-rail"><div class="timeline-fill"></div><div class="playhead"></div></div><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Playback position" disabled></div>
       <div class="times"><output id="current">0:00</output><span id="remaining">—</span></div>
-      <div class="speed-control"><label for="speed">Playback speed</label><input id="speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><output id="speed-value" for="speed">1×</output></div>
+      <div class="speed-control" title="Playing speed"><label for="speed">Playback speed</label><input id="speed" title="Playing speed" aria-label="Playing speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><output id="speed-value" for="speed">1×</output></div>
       <p class="status" id="status" role="status" aria-live="polite">Preparing your listen…</p>
       <a class="whole-link" id="whole" hidden>Stay for the whole episode <svg><use href="#icon-arrow"/></svg></a>
     </div>
