@@ -98,7 +98,7 @@ export function timecode(value) {
 }
 
 // Media events, a precise end timer and animation-frame updates all enforce the same bounds.
-// Buffer recovery never seeks back to the start. Hidden clip tabs pause before cancelling timers.
+// Buffer recovery never seeks back to the start. Background playback keeps its end timer and media-event boundary checks.
 export class BoundedPlayback {
   constructor(audio, { start, end }, { clip = true, update = () => {}, failure = () => {} } = {}) {
     this.audio = audio; this.start = start; this.end = end; this.clip = clip;
@@ -109,8 +109,6 @@ export class BoundedPlayback {
     on('seeked', () => { this.enforce(); if (!audio.paused && !audio.seeking && audio.readyState >= 3) { this.advancing = true; this.arm(); this.animate(); } this.update(); });
     on('ratechange', () => { this.cancel(); if (this.advancing) { this.arm(); this.animate(); } this.update(); });
     on('timeupdate', () => { this.enforce(); this.update(); });
-    this.hide = () => { if (clip && document.hidden) { audio.pause(); this.cancel(); this.update(); } };
-    document.addEventListener('visibilitychange', this.hide);
   }
   cancel() { clearTimeout(this.timer); cancelAnimationFrame(this.frame); this.timer = null; this.frame = null; }
   enforce() {
@@ -133,10 +131,9 @@ export class BoundedPlayback {
     if (!this.audio.paused) this.frame = requestAnimationFrame(() => this.animate());
   }
   async play() {
-    if (this.clip && document.hidden) return;
     if (this.audio.currentTime < this.start || this.audio.currentTime >= this.end - .02) this.audio.currentTime = this.start;
     try { await this.audio.play(); } catch { this.failure('Playback could not start. Try again, or open the publisher audio.'); }
   }
   seek(time) { this.audio.currentTime = Math.max(this.start, Math.min(this.end, time)); this.enforce(); this.update(); }
-  dispose() { this.audio.pause(); this.cancel(); this.listeners.forEach(([n, f]) => this.audio.removeEventListener(n, f)); document.removeEventListener('visibilitychange', this.hide); }
+  dispose() { this.audio.pause(); this.cancel(); this.listeners.forEach(([n, f]) => this.audio.removeEventListener(n, f)); }
 }

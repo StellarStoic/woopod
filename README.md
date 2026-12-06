@@ -124,3 +124,5 @@ Chapters: compact labelled player-menu entry opens publisher JSON chapters, with
 Cached-page compatibility: optional chapter labels and menu controls must never block audio initialization when edge-cached share HTML predates the current player script. The player inserts a missing shared-chapter label when needed and guards optional controls.
 
 Favourites use the exact Android broken-heart vector and bundled Gentleface `heart-beat-filled` 2.4-second SMIL animation. Reduced-motion preferences show a static filled heart. Browser favourites remain device-local.
+
+Clips continue playing when switching tabs or apps; Woopod does not pause on visibility changes or reject background Play. Clip endpoint timers and media-event boundary checks remain active. Browser/OS background restrictions can still affect playback.

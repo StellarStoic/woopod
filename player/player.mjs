@@ -146,7 +146,7 @@ try {
   request = parseLink(page.search, mode);
   $('format').textContent = mode === 'clip' ? 'SHARED CLIP' : 'FULL EPISODE';
   $('playback-note').textContent = mode === 'clip'
-    ? 'Leaving this tab pauses the clip. Tap play when you come back.'
+    ? 'Listen freely. Playback stops at the end of the clip.'
     : 'The whole episode, at your pace. Nothing is posted when you listen.';
   if (request.comment) {
     $('quote').textContent = request.comment;
