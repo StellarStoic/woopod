@@ -187,8 +187,20 @@ try {
   }
   $('episode-title').textContent = metadata.title;
   $('podcast-name').textContent = metadata.podcast;
-  $('chapter-title').hidden = !request.chapterTitle;
-  $('chapter-title').textContent = request.chapterTitle ? `Chapter: ${request.chapterTitle}` : '';
+  // Cached share HTML can predate the current script. Upgrade the optional
+  // heading in place instead of aborting audio initialization on a missing node.
+  let chapterTitle = $('chapter-title');
+  if(!chapterTitle && request.chapterTitle) {
+    const title = $('episode-title');
+    const heading = document.createElement('div'); heading.className = 'episode-heading';
+    title.replaceWith(heading); heading.append(title);
+    chapterTitle = document.createElement('p'); chapterTitle.id = 'chapter-title'; chapterTitle.className = 'chapter-title';
+    heading.append(chapterTitle);
+  }
+  if(chapterTitle) {
+    chapterTitle.hidden = !request.chapterTitle;
+    chapterTitle.textContent = request.chapterTitle ? `Chapter: ${request.chapterTitle}` : '';
+  }
   $('episode-meta').textContent = [metadata.episodeNumber ? `Episode ${metadata.episodeNumber}` : '', metadata.date || ''].filter(Boolean).join(' · ');
   mountDescription($('open-description'), metadata.title, metadata.summary);
   document.title = `${metadata.title} · woopod`;
@@ -201,11 +213,11 @@ try {
     addHistory(item);
     setupLikeButton(item);
   }
-  if(metadata.hasChapters) {
+  if(metadata.hasChapters && $('open-chapters')) {
     $('open-chapters').hidden = false;
     mountChapters($('open-chapters'), request, position => { if(controller) { audio.currentTime = Math.min(controller.end, Math.max(controller.start, position)); } });
   }
-  if (metadata.hasTranscript) {
+  if (metadata.hasTranscript && $('open-transcript')) {
     $('open-transcript').hidden = false;
     if (request.highlight) queueMicrotask(openTranscript);
   }

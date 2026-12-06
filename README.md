@@ -120,3 +120,5 @@ Web player readability: essential player text uses larger sizes; episode descrip
 Player options: Description, Transcript (when available), and Comments appear as labelled actions in the three-dot menu with Gentleface line-round icons (MIT). Volume uses the device/browser controls.
 
 Chapters: compact labelled player-menu entry opens publisher JSON chapters, with seekable timestamps inside the current playback bounds. Requires the updated Worker (`server/api.mjs`, `server/resolver.mjs`, new `server/chapters.mjs`) to expose `hasChapters` and GET `/api/v1/chapters` with the same `f` + `eg|ea|eu` locator. Glavca must rebuild/redeploy the Worker; pushing static pages alone does not deploy this API. Existing public-destination validation, 2 MB cap and timeouts apply.
+
+Cached-page compatibility: optional chapter labels and menu controls must never block audio initialization when edge-cached share HTML predates the current player script. The player inserts a missing shared-chapter label when needed and guards optional controls.
