@@ -19,9 +19,10 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   const accountBar=document.createElement('div');accountBar.className='account-bar';
   const login=document.createElement('button');login.type='button';const logout=document.createElement('button');logout.type='button';logout.textContent='Sign out';accountBar.append(login,logout);document.querySelector('#comment-form').before(accountBar);
   let shownAccountNotice=null;
-  function updateAccount(){const key=accountKey();login.textContent=key?'Connected · '+(accountDetails()?.name||cachedProfile(key)?.name||cachedProfile(key)?.nip05||key.slice(0,8)+'…'):'Sign in to comment';if(accountDetails()?.relayNotice && shownAccountNotice!==accountDetails().relayNotice){shownAccountNotice=accountDetails().relayNotice;status.textContent=shownAccountNotice;}logout.hidden=!key;}
-  login.onclick=()=>connectAccount().catch(e=>{status.textContent=e.message;});logout.onclick=signOut;window.addEventListener('woopod-account',updateAccount);updateAccount();
+  function updateAccount(){const key=accountKey();login.textContent=key?'Connected · '+(accountDetails()?.name||cachedProfile(key)?.name||cachedProfile(key)?.nip05||key.slice(0,8)+'…'):'Sign in to comment';if(accountDetails()?.relayNotice && shownAccountNotice!==accountDetails().relayNotice){shownAccountNotice=accountDetails().relayNotice;status.textContent=shownAccountNotice;}logout.hidden=!key;document.querySelector('#comment-form').hidden=!key||!!request.demo;retry.hidden=!key||!pending||pending.event.pubkey!==key;}
+  login.onclick=()=>connectAccount().catch(e=>{status.textContent=e.message;});logout.onclick=signOut;window.addEventListener('woopod-account',()=>{updateAccount();render();});
   let scope=scopes[scopeName], events=[], cursors={}, controller=null, parent=null, key=null, pending=null, busy=false;
+  updateAccount();
   let muted=[];try{muted=JSON.parse(localStorage.getItem('woopod-social-muted')||'[]');}catch{}
   const label=pubkey=>`${pubkey.slice(0,10)}…${pubkey.slice(-5)}`;
   const note=(text)=>{status.textContent=text;};
@@ -30,7 +31,7 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   const button=(text,action)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',action);return b;};
   const scopeKey=()=>scope.clipRoot||scope.link;
   function remember(){if(pending)try{localStorage.setItem(`woopod-social-outbox:${scopeKey()}`,JSON.stringify(pending));}catch{throw Error('The browser could not save this post for a safe retry. Nothing was sent.');}}
-  function restore(){pending=null;try{const saved=JSON.parse(localStorage.getItem(`woopod-social-outbox:${scopeKey()}`));if(saved&&verified(saved.event))pending=saved;}catch{}retry.hidden=!pending;}
+  function restore(){pending=null;try{const saved=JSON.parse(localStorage.getItem(`woopod-social-outbox:${scopeKey()}`));if(saved&&verified(saved.event))pending=saved;}catch{}retry.hidden=!accountKey()||!pending||pending.event.pubkey!==accountKey();}
   function applyProfile(node){
     const key=node.dataset.pubkey;const profile=cachedProfile(key);
     node.textContent=profile?.name||profile?.nip05||label(key);
@@ -52,11 +53,12 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
       const boost=boostDisplay(event,events);
       if(boost){const badge=document.createElement('span');badge.className='boost-amount';badge.textContent='⚡ '+boost.sats+' sats';badge.title=boost.label+' · relay data is not independent proof of settlement';author.append(' ',badge);}
       item.append(author,time,body);
-      if(event.kind===1)item.append(button('Reply',()=>{parent=event;document.querySelector('#reply-target').textContent=`Replying to ${label(event.pubkey)}`;compose.focus();compose.scrollIntoView({block:'nearest',behavior:'smooth'});}));
+      if(event.kind===1 && accountKey())item.append(button('Reply',()=>{parent=event;document.querySelector('#reply-target').textContent=`Replying to ${label(event.pubkey)}`;compose.focus();compose.scrollIntoView({block:'nearest',behavior:'smooth'});}));
       if(event.pubkey!==accountKey())item.append(button('Mute author',()=>{muted=[...new Set([...muted,event.pubkey])];try{localStorage.setItem('woopod-social-muted',JSON.stringify(muted));}catch{}render();}));
       list.append(item);
     }
     loadProfiles(rows.map(e=>e.pubkey)).then(()=>{list.querySelectorAll('.comment-author-name').forEach(applyProfile);updateAccount();}).catch(()=>{});
+    updateAccount();
     compose.disabled=busy;
     send.disabled=busy||request.demo;send.textContent=busy?'Waiting for confirmation…':scopeName==='clip'&&!scope.clipRoot?'Post clip publicly':'Post publicly';
   }
@@ -87,7 +89,7 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
         if(scopeName==='clip'&&!scope.clipRoot){const oldKey=scopeKey();scope.clipRoot=pending.event.id;onClipRoot?.(scope.clipRoot);remember();try{localStorage.removeItem(`woopod-social-outbox:${oldKey}`);}catch{}}
       }
       note(accepted.size?`Accepted by ${[...accepted].map(r=>new URL(r).hostname).join(', ')}. ${accepted.has(RELAYS[0])?"Fountain’s indexing may take time.":'Fountain is still unconfirmed. Retry uses the same post.'}${!destinations.includes(RELAYS[2])?' Woopod storage is not configured on this website.':''}`:'No relay confirmed publication. Retry sends the same signed post.');
-      retry.hidden=false;
+      updateAccount();
     }catch(e){note(e.message);}finally{busy=false;render();}
   }
   document.querySelector('#open-conversation').addEventListener('click',()=>{dialog.showModal();restore();render();if(request.demo)note('Sound preview. Open a real episode share link to read or post comments.');else load();});
@@ -99,7 +101,7 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   document.querySelector('#cancel-reply').addEventListener('click',()=>{parent=null;document.querySelector('#reply-target').textContent='';});
   retry.addEventListener('click',async()=>{try{const signer=await accountSigner();key=await signer.getPublicKey();if(key!==pending?.event.pubkey)throw Error('Reconnect the account that signed this post.');await publish();}catch(e){note(e.message);}});
   document.querySelector('#comment-form').addEventListener('submit',async e=>{
-    e.preventDefault();if(busy||request.demo)return;
+    e.preventDefault();if(busy||request.demo||!accountKey())return;
     busy=true;render();
     try{
       const signer=await accountSigner();

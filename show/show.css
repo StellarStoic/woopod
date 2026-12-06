@@ -64,3 +64,5 @@
 
 .account-dialog .remember-account { display:flex; align-items:center; gap:10px; margin:16px 0; }
 .account-dialog .remember-account input { width:auto; margin:0; accent-color:var(--accent); }
+
+[hidden] { display:none!important; }
