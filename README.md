@@ -166,3 +166,5 @@ Mobile player layout (≤720px) stacks podcast/episode/chapter headings, cover o
 On mobile player pages the header has two rows: logo and Made for listening above History and Favourites. Desktop navigation stays on one row.
 
 Player control hover titles identify restart, rewind 15 seconds, forward 30 seconds, playback speed, and current play/pause/replay and favourite states. Accessible labels stay synchronized.
+
+Android 0.22.130: Playlist unsubscribe offers ordinary Unsubscribe or a second-confirmed Unsubscribe & delete. The latter cancels downloads, permanently removes that podcast’s local files (including Bin copies), removes all its Playlist entries including streamed episodes, and unsubscribes. X and outside tap dismiss confirmation. Other shows, bookmarks and comments are preserved.
