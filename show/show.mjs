@@ -1,8 +1,10 @@
+import {mountConversation} from '../player/conversation.mjs';
 import { mountDescription } from '../player/description.mjs';
 import { publicUrl, resolverError } from '../player/core.mjs';
 import { addHistory, setupLikeButton, mountLibraryModal } from '../player/library.mjs';
 const $ = id => document.getElementById(id);
 const url = new URL(location.href);
+let commentsMounted=false;
 let feed, nextOffset = null, loaded = 0, expectedTotal = null;
 function text(value) {
   const t = document.createElement('template'); t.innerHTML = String(value || '');
@@ -19,6 +21,10 @@ function episodeLink(item, show) {
 function render(show, append = false) {
   $('title').textContent = show.title || 'Podcast';
   document.title = `${show.title || 'Podcast'} · woopod`;
+  if(!commentsMounted && $('conversation') && $('open-conversation')){
+    mountConversation({request:{mode:'show',feed},metadata:{podcastGuid:show.podcastGuid,podcast:show.title,title:show.title,feed},shareUrl:()=>location.href});
+    $('open-conversation').disabled=false;commentsMounted=true;
+  }
   mountDescription($('open-description'), show.title || 'Podcast', show.description);
   if (show.artwork) try { $('cover').src = publicUrl(show.artwork); } catch {}
   $('cover').onerror = () => { $('cover').onerror = null; $('cover').src = '../assets/app-icon-dark.png'; };

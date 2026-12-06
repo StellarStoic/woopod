@@ -4,21 +4,21 @@ import { RELAYS, verified, draft, sameUnsigned, values, thread, readDiscussion, 
 export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   const dialog=document.querySelector('#conversation'), list=document.querySelector('#comments'), status=document.querySelector('#social-status');
   const compose=document.querySelector('#comment-text'), send=document.querySelector('#comment-send'), retry=document.querySelector('#comment-retry'), older=document.querySelector('#comments-older');
-  const scopeSelect=document.querySelector('#comment-scope');
+  // Upgrade cached pages that still contain the former scope dropdown.
+  const oldScope=document.querySelector('#comment-scope');
+  if(oldScope){document.querySelector('label[for="comment-scope"]')?.remove();oldScope.remove();}
+  const scopeName=request.mode==='show'?'podcast':request.mode==='clip'?'clip':'episode';
+  document.querySelector('#conversation-title').textContent=scopeName==='podcast'?'Podcast comments':scopeName==='clip'?'Clip comments':'Episode comments';
   const feedId=metadata.podcastGuid?`podcast:guid:${metadata.podcastGuid}`:'';
   const episodeId=metadata.episodeGuidSource==='eg'&&metadata.episodeGuid?`podcast:item:guid:${metadata.episodeGuid}`:metadata.audio;
-  const episodeScope={id:episodeId,kind:episodeId.startsWith('podcast:item:guid:')?'podcast:item:guid':'web',title:metadata.title,link:metadata.audio,feedId};
-  const scopes={episode:episodeScope};
-  if(feedId||request.feed)scopes.podcast={id:feedId||request.feed,kind:feedId?'podcast:guid':'web',title:metadata.podcast,link:request.feed||metadata.feed,feedId};
-  if(request.mode==='clip'&&!request.demo)scopes.clip={...episodeScope,link:shareUrl(),clipRoot:request.clipRoot||null};
-  scopeSelect.replaceChildren();
-  for(const name of Object.keys(scopes)){const option=document.createElement('option');option.value=name;option.textContent=name==='podcast'?'Podcast':name==='clip'?'This clip':'Episode';scopeSelect.append(option);}
-  scopeSelect.value=scopes.clip?'clip':'episode';
+  const episodeScope={id:episodeId,kind:episodeId?.startsWith('podcast:item:guid:')?'podcast:item:guid':'web',title:metadata.title,link:metadata.audio,feedId};
+  const podcastScope={id:feedId||request.feed,kind:feedId?'podcast:guid':'web',title:metadata.podcast,link:request.feed||metadata.feed,feedId};
+  const scopes={episode:episodeScope,podcast:podcastScope,clip:{...episodeScope,link:shareUrl(),clipRoot:request.clipRoot||null}};
   const accountBar=document.createElement('div');accountBar.className='account-bar';
   const login=document.createElement('button');login.type='button';const logout=document.createElement('button');logout.type='button';logout.textContent='Sign out';accountBar.append(login,logout);document.querySelector('#comment-form').before(accountBar);
   function updateAccount(){const key=accountKey();login.textContent=key?'Connected · '+key.slice(0,8)+'…':'Sign in to comment';logout.hidden=!key;}
   login.onclick=()=>connectAccount().catch(e=>{status.textContent=e.message;});logout.onclick=signOut;window.addEventListener('woopod-account',updateAccount);updateAccount();
-  let scope=scopes[scopeSelect.value], events=[], cursors={}, controller=null, parent=null, key=null, pending=null, busy=false;
+  let scope=scopes[scopeName], events=[], cursors={}, controller=null, parent=null, key=null, pending=null, busy=false;
   let muted=[];try{muted=JSON.parse(localStorage.getItem('woopod-social-muted')||'[]');}catch{}
   const label=pubkey=>`${pubkey.slice(0,10)}…${pubkey.slice(-5)}`;
   const note=(text)=>{status.textContent=text;};
@@ -40,12 +40,12 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
       if(event.pubkey!==accountKey())item.append(button('Mute author',()=>{muted=[...new Set([...muted,event.pubkey])];try{localStorage.setItem('woopod-social-muted',JSON.stringify(muted));}catch{}render();}));
       list.append(item);
     }
-    scopeSelect.disabled=busy;compose.disabled=busy;
-    send.disabled=busy||request.demo;send.textContent=busy?'Waiting for confirmation…':scopeSelect.value==='clip'&&!scope.clipRoot?'Post clip publicly':'Post publicly';
+    compose.disabled=busy;
+    send.disabled=busy||request.demo;send.textContent=busy?'Waiting for confirmation…':scopeName==='clip'&&!scope.clipRoot?'Post clip publicly':'Post publicly';
   }
   async function load(append=false){
     controller?.abort();
-    if(scopeSelect.value==='clip'&&!scope.clipRoot){events=[];render();note('Post this clip publicly to start its own conversation.');return;}
+    if(scopeName==='clip'&&!scope.clipRoot){events=[];render();note('Post this clip publicly to start its own conversation.');return;}
     controller=new AbortController();const active=scope;note('Loading public comments…');
     try{const result=await readDiscussion(active,{previous:append?events:[],cursors:append?cursors:{},signal:controller.signal});if(active!==scope)return;events=result.events;cursors=result.cursors;older.hidden=!result.more;render();note(result.warnings.length?[...new Set(result.warnings)].join(' '):'Public conversation · Fountain and compatible apps.');}
     catch(e){if(e.name!=='AbortError')note('Comments could not load. Refresh to try again.');}
@@ -59,7 +59,7 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
       const result=await Promise.allSettled(destinations.filter(r=>!accepted.has(r)).map(r=>relayPublish(r,pending.event)));
       result.forEach(r=>{if(r.status==='fulfilled')accepted.add(r.value);});pending.accepted=[...accepted];remember();
       if(accepted.size){compose.value='';parent=null;document.querySelector('#reply-target').textContent='';events=[...new Map([...events,pending.event].map(e=>[e.id,e])).values()];
-        if(scopeSelect.value==='clip'&&!scope.clipRoot){const oldKey=scopeKey();scope.clipRoot=pending.event.id;onClipRoot?.(scope.clipRoot);remember();try{localStorage.removeItem(`woopod-social-outbox:${oldKey}`);}catch{}}
+        if(scopeName==='clip'&&!scope.clipRoot){const oldKey=scopeKey();scope.clipRoot=pending.event.id;onClipRoot?.(scope.clipRoot);remember();try{localStorage.removeItem(`woopod-social-outbox:${oldKey}`);}catch{}}
       }
       note(accepted.size?`Accepted by ${[...accepted].map(r=>new URL(r).hostname).join(', ')}. ${accepted.has(RELAYS[0])?"Fountain’s indexing may take time.":'Fountain is still unconfirmed. Retry uses the same post.'}${!destinations.includes(RELAYS[2])?' Woopod storage is not configured on this website.':''}`:'No relay confirmed publication. Retry sends the same signed post.');
       retry.hidden=false;
@@ -69,7 +69,6 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   document.querySelector('#close-conversation').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
   dialog.addEventListener('close',()=>controller?.abort());
-  scopeSelect.addEventListener('change',()=>{if(busy)return;scope=scopes[scopeSelect.value];parent=null;events=[];cursors={};document.querySelector('#reply-target').textContent='';restore();render();if(!request.demo)load();});
   document.querySelector('#comments-refresh').addEventListener('click',()=>{if(!request.demo)load();});
   older.addEventListener('click',()=>load(true));
   document.querySelector('#cancel-reply').addEventListener('click',()=>{parent=null;document.querySelector('#reply-target').textContent='';});
