@@ -1,3 +1,4 @@
+import {savedPasskey,protectAccount,unlockAccount,forgetPasskey} from './passkeys.mjs';
 import {SIGNER_RELAYS,connectionError} from './account-connection.mjs';
 import {profileContent} from './profile.mjs';
 import {relayPublish,RELAYS} from './social.mjs';
@@ -30,6 +31,11 @@ export function connectAccount(){
  const local=key=>({getPublicKey:async()=>getPublicKey(key),signEvent:async event=>finalizeEvent(event,key),close:()=>key.fill(0)});
  const input=(placeholder,password=false)=>{const field=document.createElement('input');field.type=password?'password':'text';field.placeholder=placeholder;field.setAttribute('aria-label',placeholder);field.autocomplete='off';extra.append(field);return field;};
  const next=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status.textContent=e.message;}};extra.append(b);};
+ if(savedPasskey()) {
+ action('Sign in with passkey',async()=>{status.textContent='Unlock your saved profile with your passkey…';const {secret,pubkey}=await unlockAccount();if(getPublicKey(secret)!==pubkey){secret.fill(0);throw Error('Saved account identity does not match.');}await done(local(secret));});
+ action('Forget saved passkey account',async()=>{if(confirm('Remove the encrypted account from this browser? Keep your private key safe so you can sign in again.')){forgetPasskey();signOut();status.textContent='Saved account removed from this browser. The passkey itself can be removed in your password manager.';}});
+ }
+ const rememberOption=()=>{const label=document.createElement('label');label.className='remember-account';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!savedPasskey();checkbox.disabled=!!savedPasskey();label.append(checkbox,' Protect and remember this profile with a passkey');extra.append(label);const hint=document.createElement('p');hint.textContent='Saved encrypted in this browser. Unlock on future visits. Keep your secret key as recovery; clearing site data removes the saved copy.';extra.append(hint);return checkbox;};
  action('Browser extension',async()=>{if(!window.nostr?.signEvent)throw Error('No browser signer detected. Try QR or Amber.');await done(window.nostr);});
  action('Amber / Android signer',async()=>{const raw=await askSigner('get_public_key');let key=raw;try{const data=JSON.parse(raw);key=data.pubkey||data.result;}catch{}if(key.startsWith('npub'))key=decode(key).data; await done({getPublicKey:async()=>key,signEvent:async event=>JSON.parse(await askSigner('sign_event',JSON.stringify(event)))});});
  action('Connect with QR code',async()=>{
@@ -50,13 +56,15 @@ export function connectAccount(){
   try{while(dialog.open){const codes=await detector.detect(video);const value=codes.find(x=>x.rawValue.startsWith('bunker://'));if(value){const bp=await parseBunkerInput(value.rawValue);if(!bp)throw Error('Invalid connection.');const s=BunkerSigner.fromBunker(generateSecretKey(),bp,signerOptions);await s.connect();await done(s);break;}await new Promise(r=>setTimeout(r,200));}}
   finally{pending=false;camera?.getTracks().forEach(t=>t.stop());camera=null;}
  });
- action('Private key',async()=>{status.textContent='Your key stays in this tab’s memory. Prefer a signer for your main account.';const field=input('nsec…',true);next('Sign in',async()=>{const value=decode(field.value.trim());field.value='';if(value.type!=='nsec')throw Error('Enter an nsec private key.');await done(local(value.data));});});
+ action('Private key',async()=>{status.textContent='Sign in with your secret key. You can protect a saved copy using a passkey.';const field=input('nsec…',true);const remember=rememberOption();next('Sign in',async()=>{const value=decode(field.value.trim());if(value.type!=='nsec')throw Error('Enter an nsec private key.');if(remember.checked)await protectAccount(value.data,getPublicKey(value.data));field.value='';await done(local(value.data));});});
  action('Create account',async()=>{
-  const key=generateSecretKey();const seed=crypto.randomUUID();const avatar=document.createElement('img');avatar.src=profileContent('Preview',seed).picture;avatar.alt='Your generated profile picture';avatar.width=80;avatar.height=80;avatar.referrerPolicy='no-referrer';extra.append(avatar);const field=input('Your name');field.maxLength=50;const warning=document.createElement('p');warning.textContent='Save your secret key safely. This tab does not remember it. Losing the key means losing access to this particular profile and its identity. You can still create a new profile.';extra.append(warning);
+  const key=generateSecretKey();const seed=crypto.randomUUID();const avatar=document.createElement('img');avatar.src=profileContent('Preview',seed).picture;avatar.alt='Your generated profile picture';avatar.width=80;avatar.height=80;avatar.referrerPolicy='no-referrer';extra.append(avatar);const field=input('Your name');field.maxLength=50;const warning=document.createElement('p');warning.textContent='Save your secret key safely. A passkey can protect a saved copy in this browser. Losing the key means losing access to this particular profile and its identity. You can still create a new profile.';extra.append(warning);
   const secret=document.createElement('input');secret.type='password';secret.readOnly=true;secret.value=nsecEncode(key);secret.setAttribute('aria-label','Secret account key');extra.append(secret);
+  const remember=rememberOption();
   next('Show / hide secret',()=>{secret.type=secret.type==='password'?'text':'password';});next('Copy secret',()=>navigator.clipboard.writeText(secret.value));
   next('I saved my key — create profile',async()=>{
     const profile=profileContent(field.value,seed);const name=profile.name;
+    if(remember.checked && !savedPasskey()){status.textContent='Create a passkey to protect this profile…';await protectAccount(key,getPublicKey(key));}
     const event={pubkey:getPublicKey(key),created_at:Math.floor(Date.now()/1000),kind:0,tags:[],content:JSON.stringify(profile)};
     const response=await fetch('/api/v1/admission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('Account publishing is temporarily unavailable. Keep your saved key and try again.');

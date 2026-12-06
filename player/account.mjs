@@ -2103,6 +2103,7 @@ var require_browser = __commonJS({
 });
 
 // ../woopod-account-build/account-source.mjs
+import { savedPasskey, protectAccount, unlockAccount, forgetPasskey } from "./passkeys.mjs";
 import { SIGNER_RELAYS, connectionError } from "./account-connection.mjs";
 import { profileContent } from "./profile.mjs";
 import { relayPublish, RELAYS } from "./social.mjs";
@@ -7038,6 +7039,38 @@ function connectAccount() {
       };
       extra.append(b);
     };
+    if (savedPasskey()) {
+      action("Sign in with passkey", async () => {
+        status.textContent = "Unlock your saved profile with your passkey\u2026";
+        const { secret, pubkey } = await unlockAccount();
+        if (getPublicKey(secret) !== pubkey) {
+          secret.fill(0);
+          throw Error("Saved account identity does not match.");
+        }
+        await done(local(secret));
+      });
+      action("Forget saved passkey account", async () => {
+        if (confirm("Remove the encrypted account from this browser? Keep your private key safe so you can sign in again.")) {
+          forgetPasskey();
+          signOut();
+          status.textContent = "Saved account removed from this browser. The passkey itself can be removed in your password manager.";
+        }
+      });
+    }
+    const rememberOption = () => {
+      const label = document.createElement("label");
+      label.className = "remember-account";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = !savedPasskey();
+      checkbox.disabled = !!savedPasskey();
+      label.append(checkbox, " Protect and remember this profile with a passkey");
+      extra.append(label);
+      const hint = document.createElement("p");
+      hint.textContent = "Saved encrypted in this browser. Unlock on future visits. Keep your secret key as recovery; clearing site data removes the saved copy.";
+      extra.append(hint);
+      return checkbox;
+    };
     action("Browser extension", async () => {
       if (!window.nostr?.signEvent) throw Error("No browser signer detected. Try QR or Amber.");
       await done(window.nostr);
@@ -7119,12 +7152,14 @@ function connectAccount() {
       }
     });
     action("Private key", async () => {
-      status.textContent = "Your key stays in this tab\u2019s memory. Prefer a signer for your main account.";
+      status.textContent = "Sign in with your secret key. You can protect a saved copy using a passkey.";
       const field = input("nsec\u2026", true);
+      const remember = rememberOption();
       next("Sign in", async () => {
         const value = decode(field.value.trim());
-        field.value = "";
         if (value.type !== "nsec") throw Error("Enter an nsec private key.");
+        if (remember.checked) await protectAccount(value.data, getPublicKey(value.data));
+        field.value = "";
         await done(local(value.data));
       });
     });
@@ -7141,7 +7176,7 @@ function connectAccount() {
       const field = input("Your name");
       field.maxLength = 50;
       const warning = document.createElement("p");
-      warning.textContent = "Save your secret key safely. This tab does not remember it. Losing the key means losing access to this particular profile and its identity. You can still create a new profile.";
+      warning.textContent = "Save your secret key safely. A passkey can protect a saved copy in this browser. Losing the key means losing access to this particular profile and its identity. You can still create a new profile.";
       extra.append(warning);
       const secret = document.createElement("input");
       secret.type = "password";
@@ -7149,6 +7184,7 @@ function connectAccount() {
       secret.value = nsecEncode(key);
       secret.setAttribute("aria-label", "Secret account key");
       extra.append(secret);
+      const remember = rememberOption();
       next("Show / hide secret", () => {
         secret.type = secret.type === "password" ? "text" : "password";
       });
@@ -7156,6 +7192,10 @@ function connectAccount() {
       next("I saved my key \u2014 create profile", async () => {
         const profile = profileContent(field.value, seed);
         const name = profile.name;
+        if (remember.checked && !savedPasskey()) {
+          status.textContent = "Create a passkey to protect this profile\u2026";
+          await protectAccount(key, getPublicKey(key));
+        }
         const event = { pubkey: getPublicKey(key), created_at: Math.floor(Date.now() / 1e3), kind: 0, tags: [], content: JSON.stringify(profile) };
         const response = await fetch("/api/v1/admission", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event), signal: AbortSignal.timeout(1e4) });
         if (!response.ok) throw Error("Account publishing is temporarily unavailable. Keep your saved key and try again.");

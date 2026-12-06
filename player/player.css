@@ -333,3 +333,6 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .public-comment>strong { display:flex; align-items:center; gap:10px; min-height:40px; font-size:16px; }
 .comment-avatar { width:40px; height:40px; border-radius:50%; object-fit:cover; flex-shrink:0; }
 .comment-author-name { min-width:0; overflow-wrap:anywhere; }
+
+.account-dialog .remember-account { display:flex; align-items:center; gap:10px; margin:16px 0; }
+.account-dialog .remember-account input { width:auto; margin:0; accent-color:var(--accent); }
