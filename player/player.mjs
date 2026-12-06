@@ -167,9 +167,6 @@ async function startEpisode() {
 try {
   request = parseLink(page.search, mode);
   $('format').textContent = mode === 'clip' ? 'SHARED CLIP' : 'FULL EPISODE';
-  $('playback-note').textContent = mode === 'clip'
-    ? 'Listen freely. Playback stops at the end of the clip.'
-    : 'The whole episode, at your pace. Nothing is posted when you listen.';
   if (request.comment) {
     $('quote').textContent = request.comment;
     $('quote').style.setProperty('--quote-size', `${Math.max(18, 37 - [...request.comment].length * .065)}px`);
@@ -305,7 +302,6 @@ function startRadio() {
     return;
   }
   $('format').textContent = 'LIVE RADIO';
-  $('playback-note').textContent = 'A live stream. Playback joins the station where it is now, and nothing is posted while you listen.';
   $('range-label').textContent = 'LIVE';
   $('episode-title').textContent = request.title;
   $('podcast-name').textContent = 'Radio';

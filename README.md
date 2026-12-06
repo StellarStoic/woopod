@@ -144,3 +144,5 @@ Web account creation previews a randomly seeded DiceBear 10.x Stack 256px PNG an
 QR signer transport uses nos.lol and relay.primal.net for redundancy after relay.nsec.app failed read-only connection checks. Subscription closure errors show a friendly reconnect instruction. No handshake test posts are published.
 
 Comment scope follows the current page automatically: Clip comments on /c, Episode comments on /p, Podcast comments on /show. No scope dropdown is shown. Show pages reuse the same comments/account modal and feed identity.
+
+The companion-app invitation is emphasized below playback controls; “Woopod Android app” uses href="#" as the download-link placeholder until a release URL is available. Redundant “nothing is posted” playback notes are removed.
