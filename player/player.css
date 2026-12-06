@@ -264,3 +264,7 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .chapter-row { display:flex; width:100%; gap:16px; align-items:baseline; background:none; border:0; border-bottom:1px solid var(--line); padding:14px 0; color:var(--ink); text-align:left; font-size:16px; line-height:1.5; }
 .chapter-row span:first-child { color:var(--accent); font-size:13px; font-variant-numeric:tabular-nums; min-width:56px; }
 .chapter-row span:last-child { min-width:0; overflow-wrap:anywhere; }
+
+.episode-heading { grid-area:title; min-height:0; max-height:100%; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+.episode-heading h1 { flex:0 1 auto; min-height:0; }
+.chapter-title { flex:0 1 auto; margin:0 0 6px; color:var(--accent); font-size:clamp(14px,1.6vw,18px); line-height:1.45; overflow-wrap:anywhere; max-height:4.35em; overflow-y:auto; }

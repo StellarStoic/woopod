@@ -113,7 +113,7 @@ before release — a published association is a statement that any APK signed wi
 woopod. `adb shell pm verify-app-links --re-verify dev.woopod` re-checks on the device, and
 `adb shell pm get-app-links dev.woopod` reports the state.
 
-Chapter-created clips may carry `ct`, a base64url UTF-8 chapter title (280 code points / 1024 bytes). The player displays it after the podcast name as `chapter: Title`, independently of the optional comment. It is rendered as text, never HTML.
+Chapter-created clips may carry `ct`, a base64url UTF-8 chapter title (280 code points / 1024 bytes). The player displays it directly below the episode title as `Chapter: Title`, independently of the optional comment. It is rendered as text, never HTML.
 
 Web player readability: essential player text uses larger sizes; episode descriptions open from the info icon and show descriptions from About this podcast. Description dialogs preserve paragraph breaks and render publisher text safely without executable HTML. Made for listening links to https://woopod.com/ on episode, clip and radio players.
 
