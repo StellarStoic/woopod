@@ -1,3 +1,4 @@
+import { mountDescription } from '../player/description.mjs';
 import { publicUrl, resolverError } from '../player/core.mjs';
 import { addHistory, setupLikeButton, mountLibraryModal } from '../player/library.mjs';
 const $ = id => document.getElementById(id);
@@ -18,7 +19,7 @@ function episodeLink(item, show) {
 function render(show, append = false) {
   $('title').textContent = show.title || 'Podcast';
   document.title = `${show.title || 'Podcast'} · woopod`;
-  $('description').textContent = text(show.description);
+  mountDescription($('open-description'), show.title || 'Podcast', show.description);
   if (show.artwork) try { $('cover').src = publicUrl(show.artwork); } catch {}
   $('cover').onerror = () => { $('cover').onerror = null; $('cover').src = '../assets/app-icon-dark.png'; };
   const list = Array.isArray(show.episodes) ? show.episodes : [];

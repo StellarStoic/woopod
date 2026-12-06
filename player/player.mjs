@@ -1,3 +1,4 @@
+import { mountDescription } from './description.mjs';
 import { mountConversation } from './conversation.mjs';
 import { parseLink, publicUrl, radioUrl, bounds, timecode, BoundedPlayback, resolverError } from './core.mjs';
 import { addHistory, setupLikeButton, mountLibraryModal } from './library.mjs';
@@ -185,7 +186,8 @@ try {
   }
   $('episode-title').textContent = metadata.title;
   $('podcast-name').textContent = metadata.podcast + (request.chapterTitle ? ` · chapter: ${request.chapterTitle}` : '');
-  $('episode-meta').textContent = [metadata.episodeNumber ? `Episode ${metadata.episodeNumber}` : '', metadata.date || '', metadata.summary || ''].filter(Boolean).join(' · ');
+  $('episode-meta').textContent = [metadata.episodeNumber ? `Episode ${metadata.episodeNumber}` : '', metadata.date || ''].filter(Boolean).join(' · ');
+  mountDescription($('open-description'), metadata.title, metadata.summary);
   document.title = `${metadata.title} · woopod`;
   if (metadata.artwork) {
     try { $('cover').src = publicUrl(metadata.artwork); $('cover').referrerPolicy = 'no-referrer'; $('cover').hidden = false; $('cover').onerror = () => { $('cover').hidden = true; }; } catch { /* Keep branded fallback. */ }
