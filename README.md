@@ -180,3 +180,5 @@ Android offline companions: downloading episodes also fetches publisher episode 
 Appearance → Booster/Zapper lets listeners choose payment terminology. The preference is included in Android full backups; it changes labels, not payment routing, signed event formats, user content or audio volume boost.
 
 Android typography refresh: 21 bundled font families, including original-source Source Sans 3, Public Sans and compact pixel-style Monocraft. Caveat renders larger; removed decorative font selections from old backups safely fall back to Inter. Font files remain excluded from backups.
+
+Discover Recommendations now aggregates direct publisher podrolls from all saved subscriptions, including archived shows. It deduplicates results and respects hidden/subscribed-show visibility. Empty podroll lists stay empty; trending remains a separate choice. Metadata lookups are limited to three concurrent requests and use show-only RSS parsing.
