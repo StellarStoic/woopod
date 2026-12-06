@@ -292,3 +292,11 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
  .inline-transcript .transcript-status { display:none; }
  .inline-transcript .transcript-row>p { font-size:14px; }
 }
+
+.account-dialog { font-size:16px; }
+.account-options { display:grid; gap:4px; }
+.account-dialog button,.account-bar button,.account-link { display:block; padding:12px; background:transparent; color:var(--accent); border:1px solid var(--line); font:inherit; cursor:pointer; }
+.account-dialog input,.account-dialog textarea { display:block; width:100%; padding:12px; margin:12px 0; background:var(--ground); color:var(--ink); border:1px solid var(--line); font:inherit; }
+.account-extra canvas { width:240px; max-width:100%; height:auto; }
+.account-status { color:var(--accent); }
+.account-bar { display:flex; gap:12px; margin:16px 0; }

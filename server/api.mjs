@@ -1,3 +1,4 @@
+import { admissionEndpoint } from './admission.mjs';
 import { parseChapters } from "./chapters.mjs";
 // Same-origin resolvers for the browser pages: /api/v1/clip and /api/v1/show.
 //
@@ -337,6 +338,7 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
  */
 export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env = {} } = {}) {
     const url = new URL(request.url);
+    if(url.pathname === "/api/v1/admission") return admissionEndpoint(request, env);
 
     // Podcast Index search: a different contract from the page resolvers (it answers an app, not a
     // page), a different cache rule (nothing is retained until the provider's terms are read), and

@@ -1,3 +1,4 @@
+import {accountSigner,connectAccount,signOut,accountKey} from './account.mjs';
 import { RELAYS, verified, draft, sameUnsigned, values, thread, readDiscussion, relayPublish } from './social.mjs';
 
 export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
@@ -13,6 +14,10 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   scopeSelect.replaceChildren();
   for(const name of Object.keys(scopes)){const option=document.createElement('option');option.value=name;option.textContent=name==='podcast'?'Podcast':name==='clip'?'This clip':'Episode';scopeSelect.append(option);}
   scopeSelect.value=scopes.clip?'clip':'episode';
+  const accountBar=document.createElement('div');accountBar.className='account-bar';
+  const login=document.createElement('button');login.type='button';const logout=document.createElement('button');logout.type='button';logout.textContent='Sign out';accountBar.append(login,logout);document.querySelector('#comment-form').before(accountBar);
+  function updateAccount(){const key=accountKey();login.textContent=key?'Connected · '+key.slice(0,8)+'…':'Sign in to comment';logout.hidden=!key;}
+  login.onclick=()=>connectAccount().catch(e=>{status.textContent=e.message;});logout.onclick=signOut;window.addEventListener('woopod-account',updateAccount);updateAccount();
   let scope=scopes[scopeSelect.value], events=[], cursors={}, controller=null, parent=null, key=null, pending=null, busy=false;
   let muted=[];try{muted=JSON.parse(localStorage.getItem('woopod-social-muted')||'[]');}catch{}
   const label=pubkey=>`${pubkey.slice(0,10)}…${pubkey.slice(-5)}`;
@@ -32,7 +37,7 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
       const body=document.createElement('p');body.textContent=event.content;
       item.append(author,time,body);
       if(event.kind===1)item.append(button('Reply',()=>{parent=event;document.querySelector('#reply-target').textContent=`Replying to ${label(event.pubkey)}`;compose.focus();}));
-      item.append(button('Mute author',()=>{muted=[...new Set([...muted,event.pubkey])];try{localStorage.setItem('woopod-social-muted',JSON.stringify(muted));}catch{}render();}));
+      if(event.pubkey!==accountKey())item.append(button('Mute author',()=>{muted=[...new Set([...muted,event.pubkey])];try{localStorage.setItem('woopod-social-muted',JSON.stringify(muted));}catch{}render();}));
       list.append(item);
     }
     scopeSelect.disabled=busy;compose.disabled=busy;
@@ -49,7 +54,8 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
     if(!pending)return;busy=true;render();
     try{
       remember();const accepted=new Set(pending.accepted||[]);
-      const destinations=pending.event.tags.some(t=>t[0]==='woopod')?RELAYS:RELAYS.slice(0,2);
+      if(!pending.event.tags.some(t=>t[0]==='woopod'))throw Error('This saved post lacks Woopod authorization. Create a new comment instead.');
+      const destinations=RELAYS;
       const result=await Promise.allSettled(destinations.filter(r=>!accepted.has(r)).map(r=>relayPublish(r,pending.event)));
       result.forEach(r=>{if(r.status==='fulfilled')accepted.add(r.value);});pending.accepted=[...accepted];remember();
       if(accepted.size){compose.value='';parent=null;document.querySelector('#reply-target').textContent='';events=[...new Map([...events,pending.event].map(e=>[e.id,e])).values()];
@@ -67,18 +73,21 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   document.querySelector('#comments-refresh').addEventListener('click',()=>{if(!request.demo)load();});
   older.addEventListener('click',()=>load(true));
   document.querySelector('#cancel-reply').addEventListener('click',()=>{parent=null;document.querySelector('#reply-target').textContent='';});
-  retry.addEventListener('click',async()=>{try{if(!window.nostr)throw Error('Connect a Nostr browser signer to retry your post.');key=await window.nostr.getPublicKey();if(key!==pending?.event.pubkey)throw Error('Reconnect the account that signed this post.');await publish();}catch(e){note(e.message);}});
+  retry.addEventListener('click',async()=>{try{const signer=await accountSigner();key=await signer.getPublicKey();if(key!==pending?.event.pubkey)throw Error('Reconnect the account that signed this post.');await publish();}catch(e){note(e.message);}});
   document.querySelector('#comment-form').addEventListener('submit',async e=>{
     e.preventDefault();if(busy||request.demo)return;
     busy=true;render();
     try{
-      if(!window.nostr?.signEvent)throw Error('Connect a Nostr browser signer to post. Your private key stays with your signer.');
-      key=await window.nostr.getPublicKey();
+      const signer=await accountSigner();
+      key=await signer.getPublicKey();
       const reply=parent||(scope.clipRoot?thread(scope,events).find(e=>e.id===scope.clipRoot):null);
       const unsigned=draft(scope,key,compose.value,reply);
-      // This optional same-origin service returns an admission tag, never a private key.
-      try{const response=await fetch(new URL('../api/v1/admission',location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pubkey:key,created_at:unsigned.created_at,kind:unsigned.kind,tags:unsigned.tags,content:unsigned.content}),signal:AbortSignal.timeout(6000)});if(response.ok){const result=await response.json();if(Array.isArray(result.tag)&&result.tag[0]==='woopod'&&/^[0-9a-f]{128}$/.test(result.tag[1]))unsigned.tags.push(result.tag);}}catch{}
-      const signed=await window.nostr.signEvent(unsigned);
+      const response=await fetch(new URL('../api/v1/admission',location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pubkey:key,created_at:unsigned.created_at,kind:unsigned.kind,tags:unsigned.tags,content:unsigned.content}),signal:AbortSignal.timeout(10000)});
+      if(!response.ok)throw Error('Posting is temporarily unavailable. Your comment has not been sent.');
+      const admission=await response.json();
+      if(!Array.isArray(admission.tag)||admission.tag[0]!=='woopod'||!/^[0-9a-f]{128}$/.test(admission.tag[1]))throw Error('Could not prepare your comment. Nothing was sent.');
+      unsigned.tags.push(admission.tag);
+      const signed=await signer.signEvent(unsigned);
       if(!sameUnsigned(unsigned,signed)||!verified(signed))throw Error('The signer changed the message or returned an invalid signature. Nothing was sent.');
       pending={event:signed,accepted:[]};remember();await publish();
     }catch(e){note(e.message);}finally{busy=false;render();}

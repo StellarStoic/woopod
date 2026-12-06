@@ -143,7 +143,7 @@ test("the route answers only GET and HEAD, and only its own two addresses", asyn
     const head = await handleApi(new Request("https://woopod.com/api/v1/clip?f=x", { method: "HEAD" }));
     assert.equal(head.status, 400, "a HEAD still gets the status, without a body");
     assert.equal(await head.text(), "");
-    assert.equal(await handleApi(new Request("https://woopod.com/api/v1/admission")), null,
+    assert.equal((await handleApi(new Request("https://woopod.com/api/v1/admission"))).status, 405,
         "not ours to answer here");
     assert.equal(await handleApi(new Request("https://woopod.com/p/")), null);
 });
