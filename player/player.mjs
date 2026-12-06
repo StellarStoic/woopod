@@ -1,3 +1,4 @@
+import { mountChapters } from './chapters.mjs';
 import { mountDescription } from './description.mjs';
 import { mountConversation } from './conversation.mjs';
 import { parseLink, publicUrl, radioUrl, bounds, timecode, BoundedPlayback, resolverError } from './core.mjs';
@@ -197,6 +198,10 @@ try {
     const item = { url: location.href, title: metadata.title, podcast: metadata.podcast, mode, artwork: metadata.artwork || '', feed: request.feed || '' };
     addHistory(item);
     setupLikeButton(item);
+  }
+  if(metadata.hasChapters) {
+    $('open-chapters').hidden = false;
+    mountChapters($('open-chapters'), request, position => { if(controller) { audio.currentTime = Math.min(controller.end, Math.max(controller.start, position)); } });
   }
   if (metadata.hasTranscript) {
     $('open-transcript').hidden = false;

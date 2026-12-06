@@ -179,6 +179,7 @@ export function parseFeed(xml) {
             image: attribute(body, "itunes:image", "href"),
             episodeNumber: tagText(body, "itunes:episode"),
             date: tagText(body, "pubDate") || tagText(body, "published") || tagText(body, "updated"),
+            chaptersUrl: attribute(body, "podcast:chapters", "url"),
             transcripts: transcriptReferences(body),
         });
     }
@@ -222,6 +223,7 @@ export function matchEpisode(parsed, finalUrl, { guid, atomId, enclosure, claime
         audio: match.enclosure || null,
         summary: match.summary ? plain(match.summary) : null,
         episodeNumber: match.episodeNumber || null,
+        chaptersUrl: match.chaptersUrl || null,
         transcripts: match.transcripts || [],
         feed: finalUrl,
     };

@@ -1,3 +1,4 @@
+import { parseChapters } from "./chapters.mjs";
 // Same-origin resolvers for the browser pages: /api/v1/clip and /api/v1/show.
 //
 // The pages already speak this: `player/player.mjs` asks for one episode, `show/show.mjs` asks for a
@@ -223,7 +224,25 @@ export async function clipEndpoint(searchParams, { fetchImpl, env = {} } = {}) {
         summary: episode.summary ? cut(episode.summary) : null,
         feed: episode.feed || null,
         hasTranscript: Boolean(chooseTranscript(episode.transcripts)),
+        hasChapters: Boolean(episode.chaptersUrl),
     });
+}
+
+/** Publisher JSON chapters, fetched through the same bounded public-destination resolver. */
+export async function chaptersEndpoint(searchParams, { fetchImpl, chaptersFetchImpl } = {}) {
+    const problem = locatorProblem(searchParams, { needsIdentity: true });
+    if(problem) return failure(problem, 400);
+    try {
+        const read = await readFeed(searchParams, fetchImpl);
+        const episode = matchEpisode(read.parsed, read.finalUrl, {
+            guid: searchParams.get("eg"), atomId: searchParams.get("ea"), enclosure: searchParams.get("eu"), claimedPodcast: searchParams.get("pg")
+        });
+        if(!episode?.chaptersUrl) return failure("This episode does not publish chapters.", 404);
+        const address = new URL(episode.chaptersUrl, read.finalUrl).href;
+        if(targetRefused(address)) return failure("That chapter address cannot be read.", 422);
+        const source = await (chaptersFetchImpl || safeFetch)(address, {maxBytes: 2_000_000});
+        return json({chapters: parseChapters(source.body)});
+    } catch { return failure("The publisher chapters could not be loaded.", 502); }
 }
 
 /** GET /api/v1/transcript?f=…&eg|ea|eu=… — publisher transcript as safe plain-text segments. */
@@ -305,6 +324,8 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
         episodeNumber: mapped.episodeNumber || null,
         feed: mapped.feedUrl || null,
         transcripts: mapped.transcriptUrl ? [{ url: mapped.transcriptUrl, type: "" }] : [],
+        hasChapters: Boolean(mapped.chaptersUrl),
+        chaptersUrl: mapped.chaptersUrl || null,
         hasTranscript: Boolean(chooseTranscript(mapped.transcriptUrl ? [{ url: mapped.transcriptUrl, type: "" }] : [])),
     };
 }
@@ -345,7 +366,7 @@ export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env =
     if (/^\/api\/v1\/icy\/?$/.test(url.pathname)) {
         return icyEndpoint(request, { fetchImpl });
     }
-    if (!/^\/api\/v1\/(?:clip|show|transcript)$/.test(url.pathname)) return null;
+    if (!/^\/api\/v1\/(?:clip|show|transcript|chapters)$/.test(url.pathname)) return null;
 
     if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response(JSON.stringify({ error: "Only GET is allowed." }), {
@@ -369,6 +390,7 @@ export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env =
     }
 
     const endpoint = url.pathname.endsWith("/show") ? showEndpoint
+        : url.pathname.endsWith("/chapters") ? chaptersEndpoint
         : url.pathname.endsWith("/transcript") ? transcriptEndpoint : clipEndpoint;
     let response;
     try {

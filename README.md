@@ -118,3 +118,5 @@ Chapter-created clips may carry `ct`, a base64url UTF-8 chapter title (280 code 
 Web player readability: essential player text uses larger sizes; episode descriptions open from the info icon and show descriptions from About this podcast. Description dialogs preserve paragraph breaks and render publisher text safely without executable HTML. Made for listening links to https://woopod.com/ on episode, clip and radio players.
 
 Player options: Description, Transcript (when available), and Comments appear as labelled actions in the three-dot menu with Gentleface line-round icons (MIT). Volume uses the device/browser controls.
+
+Chapters: compact labelled player-menu entry opens publisher JSON chapters, with seekable timestamps inside the current playback bounds. Requires the updated Worker (`server/api.mjs`, `server/resolver.mjs`, new `server/chapters.mjs`) to expose `hasChapters` and GET `/api/v1/chapters` with the same `f` + `eg|ea|eu` locator. Glavca must rebuild/redeploy the Worker; pushing static pages alone does not deploy this API. Existing public-destination validation, 2 MB cap and timeouts apply.
