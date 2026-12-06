@@ -140,3 +140,5 @@ Rebuild accounts with `npm ci --prefix tools/accounts --ignore-scripts` then `np
 QR connection feedback: start the relay listener before showing the code, request get_public_key explicitly, surface signer auth_url approvals as HTTPS links, and bound handshake/identity waits to 120/30 seconds. Identity approval is separate from signing a comment; reconnect is offered through a visible error instead of waiting indefinitely.
 
 Web account creation previews a randomly seeded DiceBear 10.x Stack 256px PNG and publishes that same URL as the profile picture, matching Android. No secret key is used as the avatar seed.
+
+QR signer transport uses nos.lol and relay.primal.net for redundancy after relay.nsec.app failed read-only connection checks. Subscription closure errors show a friendly reconnect instruction. No handshake test posts are published.

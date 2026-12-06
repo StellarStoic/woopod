@@ -1,3 +1,4 @@
+import {SIGNER_RELAYS,connectionError} from './account-connection.mjs';
 import {profileContent} from './profile.mjs';
 import {relayPublish,RELAYS} from './social.mjs';
 import {generateSecretKey,getPublicKey,finalizeEvent} from 'nostr-tools/pure';
@@ -24,14 +25,14 @@ export function connectAccount(){
  const extra=dialog.querySelector('.account-extra'),status=dialog.querySelector('.account-status');let connected=false,pending=null;let camera=null;const abort=new AbortController();
  const done=async s=>{status.textContent='Signer connected. Confirming your account…';let timer;let key;try{key=await Promise.race([s.getPublicKey(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('The signer has not returned your account identity. Approve get_public_key in your signer, then reconnect.')),30000);})]);}catch(error){await s.close?.();throw error;}finally{clearTimeout(timer);}if(!/^[a-f0-9]{64}$/.test(key))throw Error('Invalid public key.');if(!dialog.open){s.close?.();return;}signer=s;publicKey=key;connected=true;window.dispatchEvent(new Event('woopod-account'));dialog.close();resolve(s);};
  const signerOptions={onauth:url=>{const link=document.createElement('a');let parsed;try{parsed=new URL(url);if(parsed.protocol!=='https:')throw Error();}catch{status.textContent='The signer returned an invalid approval link.';return;}link.href=parsed.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Approve connection in your signer';link.className='account-link';extra.append(link);status.textContent='Your signer needs another approval. Open the link below, then return here.';}};
- const action=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;dialog.querySelector('.account-options').append(b);b.onclick=async()=>{if(pending)return;extra.replaceChildren();status.textContent='';try{await fn();}catch(e){status.textContent=e.name==='TimeoutError'?'Connection timed out. Generate a new QR code and try again.':e.message||'Connection failed.';}};};
+ const action=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;dialog.querySelector('.account-options').append(b);b.onclick=async()=>{if(pending)return;extra.replaceChildren();status.textContent='';try{await fn();}catch(e){status.textContent=connectionError(e);}};};
  const local=key=>({getPublicKey:async()=>getPublicKey(key),signEvent:async event=>finalizeEvent(event,key),close:()=>key.fill(0)});
  const input=(placeholder,password=false)=>{const field=document.createElement('input');field.type=password?'password':'text';field.placeholder=placeholder;field.setAttribute('aria-label',placeholder);field.autocomplete='off';extra.append(field);return field;};
  const next=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){status.textContent=e.message;}};extra.append(b);};
  action('Browser extension',async()=>{if(!window.nostr?.signEvent)throw Error('No browser signer detected. Try QR or Amber.');await done(window.nostr);});
  action('Amber / Android signer',async()=>{const raw=await askSigner('get_public_key');let key=raw;try{const data=JSON.parse(raw);key=data.pubkey||data.result;}catch{}if(key.startsWith('npub'))key=decode(key).data; await done({getPublicKey:async()=>key,signEvent:async event=>JSON.parse(await askSigner('sign_event',JSON.stringify(event)))});});
  action('Connect with QR code',async()=>{
-  const key=generateSecretKey(),secret=crypto.randomUUID();const uri=createNostrConnectURI({clientPubkey:getPublicKey(key),secret,relays:['wss://relay.nsec.app'],name:'Woopod',url:location.origin,perms:['get_public_key','sign_event:1']});
+  const key=generateSecretKey(),secret=crypto.randomUUID();const uri=createNostrConnectURI({clientPubkey:getPublicKey(key),secret,relays:SIGNER_RELAYS,name:'Woopod',url:location.origin,perms:['get_public_key','sign_event:1']});
   const waiting=BunkerSigner.fromURI(key,uri,signerOptions,AbortSignal.any([abort.signal,AbortSignal.timeout(120000)]));
   waiting.catch(()=>{});
   const canvas=document.createElement('canvas');extra.append(canvas);await QRCode.toCanvas(canvas,uri,{width:240,margin:2});

@@ -2103,6 +2103,7 @@ var require_browser = __commonJS({
 });
 
 // ../woopod-account-build/account-source.mjs
+import { SIGNER_RELAYS, connectionError } from "./account-connection.mjs";
 import { profileContent } from "./profile.mjs";
 import { relayPublish, RELAYS } from "./social.mjs";
 
@@ -7010,7 +7011,7 @@ function connectAccount() {
         try {
           await fn();
         } catch (e) {
-          status.textContent = e.name === "TimeoutError" ? "Connection timed out. Generate a new QR code and try again." : e.message || "Connection failed.";
+          status.textContent = connectionError(e);
         }
       };
     };
@@ -7053,7 +7054,7 @@ function connectAccount() {
     });
     action("Connect with QR code", async () => {
       const key = generateSecretKey(), secret = crypto.randomUUID();
-      const uri = createNostrConnectURI({ clientPubkey: getPublicKey(key), secret, relays: ["wss://relay.nsec.app"], name: "Woopod", url: location.origin, perms: ["get_public_key", "sign_event:1"] });
+      const uri = createNostrConnectURI({ clientPubkey: getPublicKey(key), secret, relays: SIGNER_RELAYS, name: "Woopod", url: location.origin, perms: ["get_public_key", "sign_event:1"] });
       const waiting = BunkerSigner.fromURI(key, uri, signerOptions, AbortSignal.any([abort.signal, AbortSignal.timeout(12e4)]));
       waiting.catch(() => {
       });
