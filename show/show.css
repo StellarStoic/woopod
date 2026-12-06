@@ -47,3 +47,13 @@
 .account-status { color:var(--accent); }
 .account-bar { display:flex; gap:12px; margin:16px 0; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* Large discussion surface; one main scrolling area instead of a tiny nested list. */
+#conversation { width:min(1040px,99vw); height:99dvh; max-height:99dvh; margin:auto; padding:24px; border-radius:8px; overflow-y:auto; font-size:16px; }
+#comments { max-height:none; overflow:visible; }
+#conversation .conversation-heading { position:sticky; top:-24px; z-index:2; padding-top:16px; background:#141b16; }
+.public-comment { padding:18px 0; border-bottom:1px solid var(--line); }
+.public-comment p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:16px; line-height:1.65; }
+.public-comment time { font-size:12px; color:var(--muted); }
+.boost-amount { color:#efc84a; font-weight:600; white-space:nowrap; font-size:14px; }
+@media(max-width:600px){#conversation { padding:16px; }#conversation .conversation-heading { top:-16px; }}

@@ -1712,7 +1712,7 @@ var RELAYS = ["wss://relay.fountain.fm", "wss://nos.lol", "wss://nostr.woopod.co
 var hex64 = /^[0-9a-f]{64}$/;
 function verified(event, now = Math.floor(Date.now() / 1e3)) {
   try {
-    if (!event || !hex64.test(event.pubkey) || ![0, 1, 5, 7, 1111].includes(event.kind) || !Number.isSafeInteger(event.created_at) || event.created_at < 0 || event.created_at > now + 300) return null;
+    if (!event || !hex64.test(event.pubkey) || ![0, 1, 5, 7, 1111, 9734, 9735].includes(event.kind) || !Number.isSafeInteger(event.created_at) || event.created_at < 0 || event.created_at > now + 300) return null;
     if (typeof event.content !== "string" || !event.content.isWellFormed() || new TextEncoder().encode(event.content).length > 8192) return null;
     if (!Array.isArray(event.tags) || event.tags.length > 128 || event.tags.some((row) => !Array.isArray(row) || !row.length || row.length > 16 || row.some((v) => typeof v !== "string" || v.length > 4096 || !v.isWellFormed()))) return null;
     const id = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content]))));

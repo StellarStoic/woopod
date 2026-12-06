@@ -1,5 +1,6 @@
+import {cleanComment,boostDisplay,receiptReferences} from './boosts.mjs';
 import {accountSigner,connectAccount,signOut,accountKey} from './account.mjs';
-import { RELAYS, verified, draft, sameUnsigned, values, thread, readDiscussion, relayPublish } from './social.mjs';
+import { RELAYS, verified, draft, sameUnsigned, values, thread, readDiscussion, relayPublish, relayRead } from './social.mjs';
 
 export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
   const dialog=document.querySelector('#conversation'), list=document.querySelector('#comments'), status=document.querySelector('#social-status');
@@ -34,20 +35,30 @@ export function mountConversation({ request, metadata, shareUrl, onClipRoot }) {
     for(const event of rows){const item=document.createElement('article');item.className='public-comment';
       const author=document.createElement('strong');author.textContent=label(event.pubkey);
       const time=document.createElement('time');time.dateTime=new Date(event.created_at*1000).toISOString();time.textContent=new Date(event.created_at*1000).toLocaleString();
-      const body=document.createElement('p');body.textContent=event.content;
+      const body=document.createElement('p');body.textContent=cleanComment(event,metadata.audio,events);
+      const boost=boostDisplay(event,events);
+      if(boost){const badge=document.createElement('span');badge.className='boost-amount';badge.textContent='⚡ '+boost.sats+' sats';badge.title=boost.label+' · relay data is not independent proof of settlement';author.append(' ',badge);}
       item.append(author,time,body);
-      if(event.kind===1)item.append(button('Reply',()=>{parent=event;document.querySelector('#reply-target').textContent=`Replying to ${label(event.pubkey)}`;compose.focus();}));
+      if(event.kind===1)item.append(button('Reply',()=>{parent=event;document.querySelector('#reply-target').textContent=`Replying to ${label(event.pubkey)}`;compose.focus();compose.scrollIntoView({block:'nearest',behavior:'smooth'});}));
       if(event.pubkey!==accountKey())item.append(button('Mute author',()=>{muted=[...new Set([...muted,event.pubkey])];try{localStorage.setItem('woopod-social-muted',JSON.stringify(muted));}catch{}render();}));
       list.append(item);
     }
     compose.disabled=busy;
     send.disabled=busy||request.demo;send.textContent=busy?'Waiting for confirmation…':scopeName==='clip'&&!scope.clipRoot?'Post clip publicly':'Post publicly';
   }
+  async function loadBoosts(active,signal){
+    const posts=thread(active,events,muted);const ids=posts.slice(-100).map(e=>e.id);
+    const refs=[...new Set(posts.flatMap(e=>receiptReferences(e.content).map(r=>r.id)))].slice(0,100);
+    const reads=RELAYS.flatMap(relay=>[...(ids.length?[{kinds:[9735],'#e':ids,limit:300}]:[]),...(refs.length?[{kinds:[9735],ids:refs,limit:100}]:[])].map(filter=>relayRead(relay,filter,signal)));
+    const results=await Promise.allSettled(reads);if(signal.aborted||active!==scope)return;
+    const receipts=results.flatMap(r=>r.status==='fulfilled'?r.value:[]).filter(e=>e.kind===9735&&verified(e));
+    events=[...new Map([...events,...receipts].map(e=>[e.id,e])).values()];render();
+  }
   async function load(append=false){
     controller?.abort();
     if(scopeName==='clip'&&!scope.clipRoot){events=[];render();note('Post this clip publicly to start its own conversation.');return;}
     controller=new AbortController();const active=scope;note('Loading public comments…');
-    try{const result=await readDiscussion(active,{previous:append?events:[],cursors:append?cursors:{},signal:controller.signal});if(active!==scope)return;events=result.events;cursors=result.cursors;older.hidden=!result.more;render();note(result.warnings.length?[...new Set(result.warnings)].join(' '):'Public conversation · Fountain and compatible apps.');}
+    try{const result=await readDiscussion(active,{previous:append?events:[],cursors:append?cursors:{},signal:controller.signal});if(active!==scope)return;events=result.events;cursors=result.cursors;older.hidden=!result.more;render();note(result.warnings.length?[...new Set(result.warnings)].join(' '):'Public conversation · Fountain and compatible apps.');loadBoosts(active,controller.signal).catch(()=>{});}
     catch(e){if(e.name!=='AbortError')note('Comments could not load. Refresh to try again.');}
   }
   async function publish(){

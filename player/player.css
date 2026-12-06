@@ -319,3 +319,13 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .under-player .app-prompt { margin:8px 0; padding-top:12px; border-top:1px solid var(--line); font-size:15px; line-height:1.55; color:var(--ink); letter-spacing:0; }
 .under-player .app-install { color:var(--accent); font-weight:650; text-decoration:underline; text-underline-offset:3px; }
 @media(max-height:500px) { .under-player .app-prompt { font-size:13px; padding-top:6px; margin:4px 0; } }
+
+/* Large discussion surface; one main scrolling area instead of a tiny nested list. */
+#conversation { width:min(1040px,99vw); height:99dvh; max-height:99dvh; margin:auto; padding:24px; border-radius:8px; overflow-y:auto; font-size:16px; }
+#comments { max-height:none; overflow:visible; }
+#conversation .conversation-heading { position:sticky; top:-24px; z-index:2; padding-top:16px; background:#141b16; }
+.public-comment { padding:18px 0; border-bottom:1px solid var(--line); }
+.public-comment p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:16px; line-height:1.65; }
+.public-comment time { font-size:12px; color:var(--muted); }
+.boost-amount { color:#efc84a; font-weight:600; white-space:nowrap; font-size:14px; }
+@media(max-width:600px){#conversation { padding:16px; }#conversation .conversation-heading { top:-16px; }}
