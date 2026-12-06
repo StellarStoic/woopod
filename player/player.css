@@ -255,3 +255,8 @@ blockquote:focus-visible { outline:1px solid #7ce2c060; outline-offset:4px; bord
 .description-button { flex-shrink:0; }
 @media(max-width:720px) { .site-header { padding:0 16px; } .site-header .header-link,.site-header button.header-link { font-size:12px; } .site-header .header-link span { margin-left:3px; } .player-shell { padding:16px; } .podcast { font-size:14px; } }
 @media(max-height:500px) { .episode-meta { display:none; } .times,.speed-control,.status,.whole-link { font-size:12px; } .under-player,.under-player .app-prompt { font-size:11px; } }
+
+.settings-panel { width:220px; padding:6px; top:36px; }
+.settings-panel .menu-action { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:10px 12px; border:0; border-radius:8px; background:none; color:var(--ink); font-size:16px; text-align:left; }
+.settings-panel .menu-action:hover:not(:disabled) { background:#ffffff0b; color:var(--accent); }
+.settings-panel .gentleface-menu-icon { width:24px; height:24px; flex-shrink:0; fill:currentColor; stroke:none; }

@@ -116,3 +116,5 @@ woopod. `adb shell pm verify-app-links --re-verify dev.woopod` re-checks on the 
 Chapter-created clips may carry `ct`, a base64url UTF-8 chapter title (280 code points / 1024 bytes). The player displays it after the podcast name as `chapter: Title`, independently of the optional comment. It is rendered as text, never HTML.
 
 Web player readability: essential player text uses larger sizes; episode descriptions open from the info icon and show descriptions from About this podcast. Description dialogs preserve paragraph breaks and render publisher text safely without executable HTML. Made for listening links to https://woopod.com/ on episode, clip and radio players.
+
+Player options: Description, Transcript (when available), and Comments appear as labelled actions in the three-dot menu with Gentleface line-round icons (MIT). Volume uses the device/browser controls.

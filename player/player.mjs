@@ -136,9 +136,9 @@ function openTranscript() {
   const dialog = $('transcript-dialog'); if (!dialog.open) dialog.showModal();
   loadTranscript().catch(() => {});
 }
-$('open-transcript').addEventListener('click', openTranscript);
-$('close-transcript').addEventListener('click', () => $('transcript-dialog').close());
-$('transcript-dialog').addEventListener('click', event => { if (event.target === $('transcript-dialog')) $('transcript-dialog').close(); });
+$('open-transcript')?.addEventListener('click', openTranscript);
+$('close-transcript')?.addEventListener('click', () => $('transcript-dialog').close());
+$('transcript-dialog')?.addEventListener('click', event => { if (event.target === $('transcript-dialog')) $('transcript-dialog').close(); });
 
 async function startEpisode() {
 try {
@@ -281,7 +281,7 @@ function startRadio() {
   $('remaining').hidden = true;
   $('whole').hidden = true;
   $('open-conversation').hidden = true;
-  $('open-transcript').hidden = true;
+  if($('open-transcript')) $('open-transcript').hidden = true;
   document.querySelector('.speed-control').hidden = true;
   document.querySelector('.times').hidden = true;
   $('play').disabled = false;
@@ -311,8 +311,7 @@ $('back').addEventListener('click', () => controller?.seek(audio.currentTime - 1
 $('forward').addEventListener('click', () => controller?.seek(audio.currentTime + 30));
 $('seek').addEventListener('input', () => controller?.seek(Number($('seek').value)));
 $('speed').addEventListener('input', () => { audio.playbackRate = Number($('speed').value); $('speed-value').textContent = `${Number($('speed').value)}×`; });
-$('volume').addEventListener('input', () => { audio.volume = Number($('volume').value); $('volume-value').textContent = `${Math.round(audio.volume * 100)}%`; });
-document.addEventListener('click', e => { const settings = document.querySelector('.settings'); if (!settings.contains(e.target)) settings.open = false; });
+document.addEventListener('click', e => { const settings = document.querySelector('.settings'); if (settings && !settings.contains(e.target)) settings.open = false; });
 window.addEventListener('pagehide', () => { controller?.dispose(); clearTimeout(durationTimer); });
 mountLibraryModal();
 
@@ -345,3 +344,11 @@ const layoutObserver = new ResizeObserver(scheduleFit);
 layoutObserver.observe(document.querySelector('main'));
 layoutObserver.observe($('quote')); 
 scheduleFit();
+
+// Close the options popover as its action opens a dialog (native Escape/outside dismissal remains available).
+document.querySelector('.settings-panel')?.addEventListener('click', event => {
+  if(event.target.closest('button:not(:disabled)')) document.querySelector('.settings').open = false;
+});
+document.querySelector('.settings')?.addEventListener('keydown', event => {
+  if(event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
+});
