@@ -202,3 +202,5 @@ Android funding badges (0.23.19-preview): compact podcast/episode cards identify
 The platform badge artwork comes from the pinned Simple Icons collection with upstream brand references recorded in the Android source provenance manifest. These badges are a native-app presentation feature; the companion web player’s payment controls are unchanged.
 
 Presentation update: documentation previews preserve links, disclose the complete text on click and remain fully searchable. The public V4V overview describes review-before-payment without specifying a developer-share percentage. The icon guide uses the Android broken/filled heart, satellite streaming indicator and current funding-method brand badges. Brand provenance is in `assets/icons/funding-sources.json`; the Simple Icons collection notice is in `LICENSE-simple-icons.txt`.
+
+Android 0.23.20-preview keeps recipient funding logos independently in the card’s top-right corner, with adjacent compact info/overflow controls below. The streaming satellite indicator uses the theme colour normally and red when Android reports roaming. No new persistent preference or backup field is introduced.
