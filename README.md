@@ -206,3 +206,5 @@ Presentation update: documentation previews preserve links, disclose the complet
 Android 0.23.20-preview keeps recipient funding logos independently in the card’s top-right corner, with adjacent compact info/overflow controls below. The streaming satellite indicator uses the theme colour normally and red when Android reports roaming. No new persistent preference or backup field is introduced.
 
 Android 0.23.21-preview adds an English/Slovenian satellite-indicator explainer in You → Network. It describes non-Wi-Fi streaming, red roaming colour, hidden states and possible data charges. No preference or backup field changes.
+
+Android 0.23.22-preview adds You → Appearance → Show support icons on cards. The default-on switch controls podcast/episode badges, including Library and Playlist, and is type-validated in full file/relay backups. V4V recipient icons remain visible regardless of this setting. Both labels and guidance are available in English and Slovenian.
