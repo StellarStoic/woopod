@@ -182,3 +182,5 @@ Appearance → Booster/Zapper lets listeners choose payment terminology. The pre
 Android typography refresh: 21 bundled font families, including original-source Source Sans 3, Public Sans and compact pixel-style Monocraft. Caveat renders larger; removed decorative font selections from old backups safely fall back to Inter. Font files remain excluded from backups.
 
 Discover Recommendations now aggregates direct publisher podrolls from all saved subscriptions, including archived shows. It deduplicates results and respects hidden/subscribed-show visibility. Empty podroll lists stay empty; trending remains a separate choice. Metadata lookups are limited to three concurrent requests and use show-only RSS parsing.
+
+Recommendation caching: Discover reads locally stored results without starting network lookups. Source membership and resolved metadata survive app restarts, including known-empty podrolls. Subscription changes check only unseen sources; Library/download checks reuse fresh feed data and resolve new entries. Removed sources stop contributing, and explicit Refresh rechecks podrolls. The cache is rebuildable and excluded from backups.
