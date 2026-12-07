@@ -192,3 +192,5 @@ Network controls: a one-time acknowledged startup warning explains mobile-data c
 The data warning now has separate I understand and do-not-show-on-startup checkboxes, with Close at bottom right. Only the optional second checkbox suppresses future warnings. Its copy refers to searching and recommends overnight podcast downloads for offline listening.
 
 Android timeline gestures: short taps open nearby bookmark markers without seeking. Touch seeking requires the configured Hold duration, gives haptic/position-preview feedback, and applies on release. Movement before activation remains available for tab swipes. Keyboard and accessibility seek actions stay direct.
+
+Radio schedules now use a minimal hourly week timeline with horizontally scrollable weekday columns. Schedule blocks include overnight continuations; tap one for details, its enable toggle, Edit or confirmed Delete. Selected editor weekdays use the theme colour at 50% opacity. Schedule backup data is unchanged.
