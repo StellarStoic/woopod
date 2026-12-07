@@ -190,3 +190,5 @@ Shared colour: optional `theme=RRGGBB` on show, episode, clip and radio links se
 Network controls: a one-time acknowledged startup warning explains mobile-data costs, especially roaming. You → Network offers roaming audio/downloads (off by default), Wi-Fi-only audio streaming and the existing shared download Wi-Fi toggle. Main playback and clip auditions gate remote reads, while downloaded audio remains usable. Browsing, artwork and account/relay traffic can still use data. These settings and warning acknowledgment are included in backups.
 
 The data warning now has separate I understand and do-not-show-on-startup checkboxes, with Close at bottom right. Only the optional second checkbox suppresses future warnings. Its copy refers to searching and recommends overnight podcast downloads for offline listening.
+
+Android timeline gestures: short taps open nearby bookmark markers without seeking. Touch seeking requires the configured Hold duration, gives haptic/position-preview feedback, and applies on release. Movement before activation remains available for tab swipes. Keyboard and accessibility seek actions stay direct.
