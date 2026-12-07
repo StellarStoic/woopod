@@ -1,3 +1,4 @@
+import { applySharedTheme } from './theme.mjs';
 import { mountChapters } from './chapters.mjs';
 import { mountDescription } from './description.mjs';
 import { mountConversation } from './conversation.mjs';
@@ -8,6 +9,7 @@ const $ = id => document.getElementById(id);
 const audio = $('audio');
 const mode = document.body.dataset.mode;
 const page = new URL(location.href);
+applySharedTheme(page.search);
 let request, controller, durationTimer, initialized = false;
 let transcriptPromise = null, transcriptRows = [], activeTranscriptRow = null;
 const status = (message, error = false) => { $('status').textContent = message; $('status').classList.toggle('error', error); };

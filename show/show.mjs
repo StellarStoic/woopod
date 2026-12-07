@@ -1,9 +1,11 @@
+import { applySharedTheme, carryTheme } from '../player/theme.mjs';
 import {mountConversation} from '../player/conversation.mjs';
 import { mountDescription } from '../player/description.mjs';
 import { publicUrl, resolverError } from '../player/core.mjs';
 import { addHistory, setupLikeButton, mountLibraryModal } from '../player/library.mjs';
 const $ = id => document.getElementById(id);
 const url = new URL(location.href);
+applySharedTheme(url.search);
 let commentsMounted=false;
 let feed, nextOffset = null, loaded = 0, expectedTotal = null;
 function text(value) {
@@ -12,7 +14,7 @@ function text(value) {
 }
 function episodeLink(item, show) {
   if (!['eg', 'ea', 'eu'].includes(item.identitySource) || !item.identity) return null;
-  const q = new URLSearchParams({f: feed});
+  const q = carryTheme(new URLSearchParams({f: feed}),url.search);
   if (show.podcastGuid) q.set('pg', show.podcastGuid);
   q.set(item.identitySource, item.identity);
   if (new TextEncoder().encode(q.toString()).length > 2048) return null;
