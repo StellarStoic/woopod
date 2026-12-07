@@ -1,9 +1,12 @@
+import { setupDocDetails } from './doc-details.mjs';
+
 (() => {
   const root = document.documentElement;
   const header = document.querySelector('[data-header]');
   const menuButton = document.querySelector('[data-menu]');
   const nav = document.querySelector('[data-nav]');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) document.querySelectorAll('.icon-card svg').forEach((icon) => icon.pauseAnimations?.());
 
   const hexToRgb = (hex) => {
     const value = hex.replace('#', '');
@@ -110,26 +113,7 @@
   const noResults = document.querySelector('[data-no-results]');
   count.textContent = String(items.length);
 
-  // The documentation remains searchable in full, but unusually detailed cards do not overwhelm the
-  // scan.  This is deliberately based on words, not rendered height: responsive layouts should not
-  // change which cards receive a disclosure control.
-  items.forEach((item) => {
-    const copy = item.querySelector('p');
-    const words = copy?.textContent.trim().match(/\S+/g) || [];
-    if (words.length <= 200) return;
-    item.classList.add('has-more');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'doc-more';
-    button.textContent = 'Show full details';
-    button.setAttribute('aria-expanded', 'false');
-    button.addEventListener('click', () => {
-      const expanded = item.classList.toggle('is-expanded');
-      button.textContent = expanded ? 'Show less' : 'Show full details';
-      button.setAttribute('aria-expanded', String(expanded));
-    });
-    copy.after(button);
-  });
+  const setDocExpanded = setupDocDetails(items);
 
   search.addEventListener('input', () => {
     const terms = search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -141,9 +125,7 @@
         const matches = terms.every((term) => haystack.includes(term));
         item.hidden = !matches;
         if (terms.length && matches && item.classList.contains('has-more')) {
-          item.classList.add('is-expanded');
-          item.querySelector('.doc-more').textContent = 'Show less';
-          item.querySelector('.doc-more').setAttribute('aria-expanded', 'true');
+          setDocExpanded(item, true);
         }
         if (matches) { visibleInGroup += 1; visibleCount += 1; }
       });

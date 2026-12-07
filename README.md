@@ -69,7 +69,7 @@ Player pages open from their shared URL; there is no URL-entry form. Public show
 
 Each browser player identifies itself as a compact Woopod companion player and directs listeners to install the Android app for the full Woopod experience.
 
-The homepage presents Woopod as an Android podcast app first. Browser playback is described only as a lightweight companion/fallback for shared podcast, episode and clip links. Documentation cards with more than 200 words collapse behind an accessible “Show full details” control; documentation search expands matching cards so the matched content remains visible.
+The homepage presents Woopod as an Android podcast app first. Browser playback is described only as a lightweight companion/fallback for shared podcast, episode and clip links. Documentation cards with more than 69 words show an exact 69-word preview behind an accessible “Show full details” control; documentation search expands matching cards so the matched content remains visible.
 
 The static site can play direct audio without an API, provided the publisher and browser support it. Feed-based links require a same-origin `api/v1/clip` resolver. GitHub Pages cannot provide that resolver by itself. Android emits full-episode `/p/` links, including a direct-audio fallback when publisher identity is unavailable. Moving the production player to `play.woopod.com` requires the Cloudflare routes and same-origin player APIs described below; a source push alone does not activate the subdomain.
 
@@ -200,3 +200,5 @@ Android active-streaming indicator: podcast and radio players show Gentleface’
 Android funding badges (0.23.19-preview): compact podcast/episode cards identify advertised payment methods from publisher funding/value metadata. Lightning uses a bolt; on-chain Bitcoin uses an orange brand mark; recognized platforms (PayPal, Ko-fi, Patreon, Buy Me a Coffee, GitHub Sponsors, Liberapay, Stripe, Open Collective and GoFundMe) use bundled brand marks; other links use a globe. Badges reuse available metadata without per-card network requests and do not claim wallet compatibility or reachability. Existing support metadata remains backed up; no new preference is introduced.
 
 The platform badge artwork comes from the pinned Simple Icons collection with upstream brand references recorded in the Android source provenance manifest. These badges are a native-app presentation feature; the companion web player’s payment controls are unchanged.
+
+Presentation update: documentation previews preserve links, disclose the complete text on click and remain fully searchable. The public V4V overview describes review-before-payment without specifying a developer-share percentage. The icon guide uses the Android broken/filled heart, satellite streaming indicator and current funding-method brand badges. Brand provenance is in `assets/icons/funding-sources.json`; the Simple Icons collection notice is in `LICENSE-simple-icons.txt`.

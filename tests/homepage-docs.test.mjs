@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { previewEnd } from "../doc-details.mjs";
 
 const source = async path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -9,15 +10,41 @@ test("the homepage keeps the Android app primary and frames the browser player a
   assert.doesNotMatch(html, /<a href="c\/\?demo=1">Player preview<\/a>/);
   assert.match(html, /A browser player when a link needs one/);
   assert.match(html, /Woopod itself remains the Android listening app/);
-  assert.match(html, /chapter-specific artwork and links are still planned/);
+  assert.match(html, /Chapters can show publisher artwork and open their associated links/);
 });
 
-test("only documentation cards above 200 words receive an accessible disclosure", async () => {
+test("a collapsed preview contains exactly 69 words and does not collapse shorter descriptions", () => {
+  for (const count of [0, 1, 68, 69]) assert.equal(previewEnd(Array(count).fill("word").join(" ")), null);
+  const text = "  " + Array.from({ length: 75 }, (_, i) => `beseda${i + 1}`).join("\n ");
+  const end = previewEnd(text);
+  assert.equal(text.slice(0, end).match(/\S+/gu).length, 69);
+  assert.match(text.slice(0, end), /beseda69$/);
+  assert.match(text.slice(end), /^\s+beseda70/);
+  assert.equal(previewEnd("one two three four", 3), 13);
+});
+
+test("disclosures preserve linked markup, are keyboard accessible, and expand search results", async () => {
   const script = await source("app.js");
+  const details = await source("doc-details.mjs");
   const css = await source("styles.css");
-  assert.match(script, /words\.length <= 200/);
-  assert.match(script, /Show full details/);
-  assert.match(script, /aria-expanded/);
-  assert.match(css, /\.doc-item\.has-more:not\(\.is-expanded\) p/);
-  assert.match(css, /-webkit-line-clamp: 12/);
+  assert.match(script, /setupDocDetails\(items\)/);
+  assert.match(script, /setDocExpanded\(item, true\)/);
+  assert.match(details, /range\.cloneContents\(\)/);
+  assert.match(details, /aria-expanded/);
+  assert.match(details, /aria-controls/);
+  assert.match(details, /copy\.hidden = !expanded/);
+  assert.match(css, /\.doc-item p\[hidden\]/);
+  assert.doesNotMatch(css, /-webkit-line-clamp: 12/);
+});
+
+test("the presentation uses current heart and funding icons and keeps amounts in payment review", async () => {
+  const html = await source("index.html");
+  assert.doesNotMatch(html, /1% minimum|Boost with a message sits beside Boost/);
+  assert.match(html, /review the recipients and amounts before confirming/i);
+  for (const name of ["funding-lightning", "funding-bitcoin", "funding-paypal", "funding-kofi", "funding-patreon", "funding-buymeacoffee", "funding-githubsponsors", "funding-liberapay", "funding-stripe", "funding-globe", "highlighter", "status"]) {
+    assert.ok(html.includes(`id="i-${name}"`), name);
+    assert.ok(html.includes(`href="#i-${name}"`), name);
+  }
+  assert.match(html, /A broken heart means/);
+  assert.match(html, /Streaming without Wi-Fi/);
 });

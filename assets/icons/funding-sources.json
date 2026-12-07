@@ -1,0 +1,109 @@
+[
+  {
+    "slug": "paypal",
+    "sha256": "085dc5ea611b62480a6d72a82a8da096142c63374319c73bf24ac3a1782b8c1a",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/paypal.svg",
+    "brand": {
+      "title": "PayPal",
+      "hex": "003087",
+      "source": "https://www.paypal.com",
+      "guidelines": "https://newsroom.paypal-corp.com/media-resources"
+    }
+  },
+  {
+    "slug": "kofi",
+    "sha256": "ea3793eb032fee7b25975d1eb9d63081c5b86376350908817a8505e7824e590b",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/kofi.svg",
+    "brand": {
+      "title": "Ko-fi",
+      "hex": "FF5E5B",
+      "source": "https://more.ko-fi.com/brand-assets",
+      "guidelines": "https://more.ko-fi.com/brand-assets"
+    }
+  },
+  {
+    "slug": "patreon",
+    "sha256": "19b2589a0ab396e942aac60d7a8bd84b3d8c207bae1fa668c7b2f539e31decaa",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/patreon.svg",
+    "brand": {
+      "title": "Patreon",
+      "hex": "000000",
+      "source": "https://www.patreon.com/brand",
+      "guidelines": "https://www.patreon.com/brand"
+    }
+  },
+  {
+    "slug": "buymeacoffee",
+    "sha256": "7a2c935b6b2e63a261c8291db6d4e6df7ceeb661289916b65aa3e1fd9ad10b41",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/buymeacoffee.svg",
+    "brand": {
+      "title": "Buy Me A Coffee",
+      "hex": "FFDD00",
+      "source": "https://www.buymeacoffee.com/brand"
+    }
+  },
+  {
+    "slug": "githubsponsors",
+    "sha256": "d08732a98548c68a50ff5d7daf97d917fe69ce1b869fb01bb8a2a0fefeba8918",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/githubsponsors.svg",
+    "brand": {
+      "title": "GitHub Sponsors",
+      "hex": "EA4AAA",
+      "source": "https://github.com/sponsors"
+    }
+  },
+  {
+    "slug": "liberapay",
+    "sha256": "f0b5f01de32255826cbf050f6c5792f54a54db266dd75d1c0c26e25a6942d601",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/liberapay.svg",
+    "brand": {
+      "title": "Liberapay",
+      "hex": "F6C915",
+      "source": "https://en.liberapay.com/about/logos",
+      "guidelines": "https://en.liberapay.com/about/logos",
+      "license": {
+        "type": "CC0-1.0"
+      }
+    }
+  },
+  {
+    "slug": "stripe",
+    "sha256": "130c6d957b8977f5eda2928267b9df531ca038a400a801765d263801bb1bd870",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/stripe.svg",
+    "brand": {
+      "title": "Stripe",
+      "hex": "008CDD",
+      "source": "https://stripe.com/about/resources"
+    }
+  },
+  {
+    "slug": "opencollective",
+    "sha256": "441759afc6051a960a0746b7c950cf83fab009f1c7a62b8d89f8f6e7c186db97",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/opencollective.svg",
+    "brand": {
+      "title": "Open Collective",
+      "hex": "7FADF2",
+      "source": "https://docs.opencollective.com/help/about#media-logo"
+    }
+  },
+  {
+    "slug": "gofundme",
+    "sha256": "01a6cd5ed48e30775bb5054138e811ed020549513538002dfb60879fab069407",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/gofundme.svg",
+    "brand": {
+      "title": "GoFundMe",
+      "hex": "00B964",
+      "source": "https://www.gofundme.com"
+    }
+  },
+  {
+    "slug": "bitcoin",
+    "sha256": "9c1547b0246bd3e83b4ade35132279ab12d0388ae3f9f436dc6a3a9e29e68e9b",
+    "asset": "https://raw.githubusercontent.com/simple-icons/simple-icons/13.0.0/icons/bitcoin.svg",
+    "brand": {
+      "title": "Bitcoin",
+      "hex": "F7931A",
+      "source": "https://bitcoin.org"
+    }
+  }
+]
