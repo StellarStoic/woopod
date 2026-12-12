@@ -308,7 +308,37 @@
           <summary><span>Transfer, data &amp; independence</span><small>6 capabilities</small></summary>
           <div class="doc-items">
             <article class="doc-item" data-search="opml import export subscriptions"><div class="doc-status available">Available</div><h3>OPML in and out</h3><p>Import nested subscription files or export a standard OPML 2.0 document through Android’s picker. When importing, optionally mark existing episodes in newly imported shows as played; new episodes remain unplayed and automatic downloads skip played episodes. Already subscribed shows are unchanged. Duplicates are skipped; large imports checkpoint progress and can resume.</p></article>
-            <article class="doc-item" data-search="full backup cloud restore encrypted"><div class="doc-status available">Available</div><h3>Data backup &amp; relay backup</h3><p>Save settings, subscriptions, per-show options, Playlist, progress and bookmarks as a compressed JSON file or an encrypted account-bound Woopod relay backup. Local files are not encrypted; keep them safe. Audio, artwork, font files, cached episode lists and private keys are excluded. Restore asks for confirmation and finishes after reopening Woopod. Settings include theme and typography choices, menu and action order, pins, radio stations and schedules, saved clips and favourites. Audio must be downloaded again under your network and download rules. Relay backups are limited to 90 MB after compression.</p></article>
+            <article class="doc-item" data-search="full backup cloud restore encrypted checklist settings"><div class="doc-status available">Available</div><h3>Data backup &amp; relay backup</h3><p>Save a compressed JSON backup file or an encrypted, account-bound Woopod relay backup. Restore asks for confirmation and finishes after reopening Woopod. OPML transfers podcast subscriptions only. A full backup includes:</p>
+<ul>
+<li>Podcast subscriptions, archived shows and default playback speed.</li>
+<li>Theme color, light/dark appearance, language and typography selection.</li>
+<li>Artwork glow, poster visibility, support-button icon and support-badge visibility.</li>
+<li>Moving-text speed, transcript text size, Playlist visual effects, chapter timeline style and Player time-display modes.</li>
+<li>Main navigation order, Player action-icon order, reorderable menus, card actions and sort-menu order.</li>
+<li>Startup destination and opening Player during playback.</li>
+<li>Library podcast/radio filters, sorting, priority visibility, podcast priorities and pinned podcasts.</li>
+<li>Saved radio stations, radio pins and archives, and weekly radio schedules including their titles.</li>
+<li>Playlist episode metadata, order, selected index, saved listening positions, known durations and played history.</li>
+<li>Favourite episodes and their saved metadata.</li>
+<li>Bookmarks, notes, timestamps and associated episode metadata.</li>
+<li>Saved clip links and sharing context.</li>
+<li>Saved public comments and highlights, relay acceptance records, hidden highlights and deletion markers. Sign into the original account to view its contributions; restore does not republish them.</li>
+<li>Custom relay addresses, muted authors and hidden Discover items.</li>
+<li>Discover result/action order, start view and subscription-inclusion preference.</li>
+<li>Global audio options and per-podcast volume boost, silence-skipping overrides and intro/outro skips.</li>
+<li>Autoplay, automatic removal, mark-played-on-deletion, shake bookmarks, rewind offsets, hold duration and skip-button durations.</li>
+<li>Per-podcast offline keep counts and targets, automatic Playlist bookkeeping and metadata-only Bin records.</li>
+<li>Download network restrictions, checking schedule and Bin retention period.</li>
+<li>Network/roaming preferences, focus-mode preference, public-listening status and per-show/station broadcast exclusions.</li>
+<li>Boost/zap wording and Woopod support-share preference.</li>
+</ul>
+<p><strong>Not included:</strong></p><ul>
+<li>Downloaded audio, artwork, custom font files and custom transition sounds. Custom files must be selected again; audio downloads follow restored rules and network permissions.</li>
+<li>The complete cached RSS episode catalog. Publisher refresh rebuilds episode listings; Playlist, favourite and bookmark metadata are saved separately.</li>
+<li>Account private keys, NWC connection secrets, Android permissions and device-specific focus rules.</li>
+<li>Payment recovery/transaction journals and active sleep-timer countdowns. Export payment records separately.</li>
+<li>Diagnostic log files and other disposable caches.</li>
+</ul><p>Local backup files are not encrypted: keep them safe. Relay backups are encrypted and limited to 90 MB after compression. A backup restores saved data, not a byte-for-byte copy of device storage or a historical copy of the publisher’s feed.</p></article>
             <article class="doc-item" data-search="sqlite large library import stable storage"><div class="doc-status available">Available</div><h3>Large-library storage</h3><p>Library opens from small saved headers and a lightweight episode index, leaving full descriptions and companion metadata on disk until needed. Only the selected show keeps its full catalog in memory. Saved-episode searches read notes and metadata on demand, while refreshes process one show at a time. This reduces memory pressure during playback without trimming publisher data. Header-only edits preserve the complete saved archive.</p></article>
             <article class="doc-item" data-search="google independent tracking ads firebase play services"><div class="doc-status available">Available</div><h3>No required Google runtime</h3><p>The app includes no Google identity, Firebase, ad or tracking SDK. AndroidX, Media3, system DownloadManager and WorkManager do not require a Google account to run.</p></article>
             <article class="doc-item" data-search="radio weekly schedule station news timed minutes library"><div class="doc-status available">Available</div><h3>Weekly radio listening</h3><p>Library → Radio schedules presents a scrollable hourly week timeline. Tap a scheduled block for its details, enable switch, Edit or confirmed Delete. Create slots from saved radio stations or Radio Player’s three-dot menu. Choose an optional title, days, a local start time and duration in minutes. Schedule blocks show the station and title, with timing details available when opened. A slot switches to its station only while you are listening; it never starts idle playback. Empty or zero duration continues until stopped or replaced by the next scheduled station. Timed slots return to the interrupted podcast or radio unless you manually pause or change playback. Overlapping enabled timed slots are refused. Schedules and their Library menu position are included in full data backups.</p></article>
