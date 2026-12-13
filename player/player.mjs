@@ -410,3 +410,5 @@ document.querySelector('.settings-panel')?.addEventListener('click', event => {
 document.querySelector('.settings')?.addEventListener('keydown', event => {
   if(event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
 });
+
+if(mode==='clip') import('./clip-sharer.mjs').then(({mountClipSharer})=>mountClipSharer(page.search)).catch(()=>{});
