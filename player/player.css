@@ -396,3 +396,5 @@ blockquote:focus-visible { outline:1px solid color-mix(in srgb,var(--accent) 37.
   .site-header #history-open { grid-column:1; grid-row:2; justify-self:start; }
   .site-header #favorites-open { grid-column:2/4; grid-row:2; justify-self:start; }
 }
+
+.audio-loading{display:flex;align-items:center;justify-content:center;gap:10px;font-size:1rem;color:var(--accent,currentColor);min-height:28px}.audio-loading[hidden]{display:none}.audio-loading-glyph{width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:audio-loading-spin 1.2s linear infinite}@keyframes audio-loading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.audio-loading-glyph{animation:none}}

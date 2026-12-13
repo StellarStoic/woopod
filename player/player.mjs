@@ -1,3 +1,4 @@
+import { mountAudioLoading } from './audio-loading.mjs';
 import { applySharedTheme } from './theme.mjs';
 import { mountChapters } from './chapters.mjs';
 import { mountDescription } from './description.mjs';
@@ -34,6 +35,7 @@ function renderPosition() {
 }
 function showError(message) {
   clearTimeout(durationTimer);
+  if(typeof loadingIndicator !== 'undefined') loadingIndicator.hidden=true;
   if (controller) { controller.dispose(); controller = null; }
   status(message, true);
   for (const id of ['play', 'restart', 'back', 'forward', 'seek']) $(id).disabled = true;
@@ -43,6 +45,13 @@ const retry = document.createElement('button');
 retry.id = 'retry'; retry.className = 'retry'; retry.hidden = true; retry.textContent = 'Try again';
 $('status').after(retry);
 retry.addEventListener('click', () => location.reload());
+const loadingIndicator=document.createElement('div');
+loadingIndicator.className='audio-loading';loadingIndicator.hidden=true;
+loadingIndicator.setAttribute('role','status');loadingIndicator.setAttribute('aria-live','polite');
+const loadingGlyph=document.createElement('span');loadingGlyph.className='audio-loading-glyph';loadingGlyph.setAttribute('aria-hidden','true');
+loadingIndicator.append(loadingGlyph,document.createTextNode('Loading audio…'));
+$('status').before(loadingIndicator);
+const disposeAudioLoading=mountAudioLoading(audio,loadingIndicator,status,retry);
 
 function transcriptQuery() {
   const query = new URLSearchParams();
@@ -244,7 +253,7 @@ try {
     if (request.highlight) queueMicrotask(openTranscript);
   }
   status('Loading the episode length…');
-  durationTimer = setTimeout(() => showError('The audio is taking too long to load. Try again, or open the publisher audio.'), 22000);
+  durationTimer = setTimeout(() => { if(!initialized) { status('Audio is taking longer than usual. Tap Play to start loading, or try again.'); retry.hidden=false; } }, 22000);
   const initialize = () => {
     if (initialized || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
     clearTimeout(durationTimer);
@@ -275,6 +284,9 @@ try {
   audio.addEventListener('pause', () => { if (controller) status((controller.position ?? audio.currentTime) >= controller.end ? 'A good place to pause. Replay whenever you like.' : 'Paused. Take your time.'); });
   audio.addEventListener('error', () => showError('This audio could not load. The publisher may be unavailable or this browser may not support the recording.'));
   audio.src = metadata.audio;
+  $('play').disabled = false;
+  controlLabel('play', 'Play');
+  audio.load();
   mountConversation({request, metadata, shareUrl: () => {
     // the canonical host, not whichever one this tab happens to be on: a shared link must point at the
     // origin that keeps the listener's history and favourites
@@ -348,6 +360,7 @@ if (mode === 'radio') startRadio(); else startEpisode();
 $('play').addEventListener('click', () => {
   // radio has no BoundedPlayback to lean on: the stream is played and paused directly
   if (controller) audio.paused ? controller.play() : audio.pause();
+  else if (mode !== 'radio' && audio.src) { audio.play().catch(() => { status('Tap Play again to start audio, or try the publisher audio link.', true); loadingIndicator.hidden=true; }); }
   else if (mode === 'radio') { if (audio.paused) audio.play().then(renderRadio).catch(() => status('The browser refused to start the stream. Press play again, or open the stream directly.', true)); else { audio.pause(); renderRadio(); } }
 });
 $('restart').addEventListener('click', () => { if (controller) { controller.seek(controller.start); controller.play(); } });
@@ -356,7 +369,7 @@ $('forward').addEventListener('click', () => controller?.seek((controller.positi
 $('seek').addEventListener('input', () => controller?.seek(Number($('seek').value)));
 $('speed').addEventListener('input', () => { audio.playbackRate = Number($('speed').value); $('speed-value').textContent = `${Number($('speed').value)}×`; });
 document.addEventListener('click', e => { const settings = document.querySelector('.settings'); if (settings && !settings.contains(e.target)) settings.open = false; });
-window.addEventListener('pagehide', () => { controller?.dispose(); clearTimeout(durationTimer); });
+window.addEventListener('pagehide', () => { controller?.dispose(); clearTimeout(durationTimer); disposeAudioLoading(); });
 mountLibraryModal();
 
 // Fit episode titles; long notes scroll independently at a readable font size.
