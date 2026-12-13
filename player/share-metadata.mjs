@@ -30,6 +30,32 @@ function timestamp(value) {
   const seconds = Math.floor(n), hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds / 60) % 60;
   return (hours ? `${hours}:${String(minutes).padStart(2, '0')}` : String(minutes)) + ':' + String(seconds % 60).padStart(2, '0');
 }
+// A stitched clip's `r` is authoritative once present, so the card parses it with the same rules the
+// player applies: decimal seconds with at most three places, end after start, at least two ranges.
+// Anything else yields null, and the card then claims no range at all — never the first s/e segment,
+// which would advertise a clip the player refuses to play.
+const MAX_STITCHED_RANGES = 32;
+const MAX_STITCHED_SECONDS = 86400;
+function duration(total) {
+  const whole = Math.round(total), hours = Math.floor(whole / 3600), minutes = Math.floor(whole / 60) % 60;
+  return (hours ? `${hours}:${String(minutes).padStart(2, '0')}` : String(minutes)) + ':' + String(whole % 60).padStart(2, '0');
+}
+export function stitchedRanges(value) {
+  if (typeof value !== 'string' || !value) return null;
+  const pairs = value.split(';');
+  if (pairs.length < 2 || pairs.length > MAX_STITCHED_RANGES) return null;
+  let total = 0;
+  for (const pair of pairs) {
+    const parts = pair.split(',');
+    if (parts.length !== 2) return null;
+    if (!parts.every(p => /^\d+(?:\.\d{1,3})?$/.test(p))) return null;
+    const start = Number(parts[0]), end = Number(parts[1]);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+    total += end - start;
+  }
+  if (!Number.isFinite(total) || total <= 0 || total > MAX_STITCHED_SECONDS) return null;
+  return {count: pairs.length, total};
+}
 export function shareMetadata(requestUrl, episode = null) {
   const u = new URL(requestUrl, ORIGIN);
   // /r is a live radio station: no feed, no episode, no resolver — the query is the whole story
@@ -44,7 +70,14 @@ export function shareMetadata(requestUrl, episode = null) {
     ? (title ? limit(`${title} · Radio`, 200) : 'Live radio, shared with Woopod')
     : title ? limit([title, podcast].filter(Boolean).join(' · '), 200) : 'A good listen, shared with Woopod';
   const start = timestamp(q.get('s')), end = timestamp(q.get('e'));
-  const range = start && end && Number(q.get('e')) > Number(q.get('s')) ? ` · ${start}–${end}` : '';
+  const plainRange = start && end && Number(q.get('e')) > Number(q.get('s')) ? ` · ${start}–${end}` : '';
+  // A stitched link carries ordered ranges that the first s/e only seed. When `r` is present it decides
+  // the wording: a valid sequence is summarised by its range count and summed duration, and an invalid
+  // one produces no range text at all rather than quietly falling back to the first segment.
+  const stitched = mode === 'clip' && q.has('r') ? stitchedRanges(q.get('r')) : null;
+  const range = mode === 'clip' && q.has('r')
+    ? (stitched ? ` · ${stitched.count} ranges · ${duration(stitched.total)}` : '')
+    : plainRange;
   const note = mode === 'clip' ? comment(q.get('c')) : '';
   const highlight = mode === 'clip' ? comment(q.get('h')) : '';
   const description = mode === 'radio'
