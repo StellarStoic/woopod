@@ -398,3 +398,31 @@ blockquote:focus-visible { outline:1px solid color-mix(in srgb,var(--accent) 37.
 }
 
 .audio-loading{display:flex;align-items:center;justify-content:center;gap:10px;font-size:1rem;color:var(--accent,currentColor);min-height:28px}.audio-loading[hidden]{display:none}.audio-loading-glyph{width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:audio-loading-spin 1.2s linear infinite}@keyframes audio-loading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.audio-loading-glyph{animation:none}}
+
+/* Titles share one natural-flow header; neither child can shrink over the other. */
+.episode-heading{display:block;min-height:0;max-height:clamp(100px,25dvh,190px);overflow:auto;align-self:center;width:100%;padding-block:4px}
+.episode-heading h1{display:block;max-height:none;min-height:auto;margin:0 0 8px;line-height:1.2;overflow-wrap:anywhere;align-self:auto}
+.episode-heading .chapter-title{display:block;max-height:none;margin:0;line-height:1.4;overflow:visible}
+.audio-status{grid-area:status;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+@media(max-width:720px){
+ body{height:auto;min-height:100dvh;display:flex;flex-direction:column;overflow:auto}
+ main{display:flex;flex-direction:column;width:100%;min-height:0;flex:1;padding:12px 14px;gap:12px}
+ .player-shell,.player-shell.compact-copy,.player-shell.show-transcript,.player-shell.compact-copy.show-transcript{display:flex;flex-direction:column;height:auto;min-height:0;max-height:none;padding:14px;gap:10px}
+ .player-shell .episode-heading{display:block;max-height:none;overflow:visible;order:1;align-self:stretch}
+ .player-shell .metadata-top{order:0}
+ .player-shell .art-side{order:2;height:clamp(170px,30dvh,280px);flex:none}
+ .player-shell .transport{order:3;flex:none;justify-content:space-between;gap:8px}
+ .player-shell .timeline{order:4;flex:none;width:100%}.player-shell .times{order:5}.player-shell .speed-control{order:6}
+ .player-shell .episode-meta{order:7;display:block}.player-shell .audio-status{order:8}.player-shell .whole-link{order:9}
+ .player-shell h1{font-size:clamp(20px,5.5vw,28px);line-height:1.25;margin:0 0 8px}
+ .player-shell .chapter-title{font-size:16px;line-height:1.4}
+ .quote-section blockquote{font-size:18px;line-height:1.45;max-height:18dvh;overflow:auto}
+ #transcript-dialog{width:99vw;height:99dvh;max-width:99vw;max-height:99dvh;display:flex;flex-direction:column}
+ #transcript-dialog:not([open]){display:none}
+ #transcript-dialog .transcript-heading{flex:none;padding:12px 16px;min-height:64px}
+ #transcript-dialog .transcript-status{flex:none;font-size:13px}
+ #transcript-dialog .transcript-copy{flex:1;min-height:0;height:auto;padding:12px 12px 48px;overflow:auto}
+ #transcript-dialog .transcript-row{grid-template-columns:48px minmax(0,1fr);gap:8px;padding:10px 4px}
+ #transcript-dialog .transcript-row>p{font-size:18px;line-height:1.65}
+ #transcript-dialog .transcript-time{font-size:12px}
+}

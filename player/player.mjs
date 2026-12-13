@@ -1,4 +1,3 @@
-import { mountAudioLoading } from './audio-loading.mjs';
 import { applySharedTheme } from './theme.mjs';
 import { mountChapters } from './chapters.mjs';
 import { mountDescription } from './description.mjs';
@@ -50,8 +49,13 @@ loadingIndicator.className='audio-loading';loadingIndicator.hidden=true;
 loadingIndicator.setAttribute('role','status');loadingIndicator.setAttribute('aria-live','polite');
 const loadingGlyph=document.createElement('span');loadingGlyph.className='audio-loading-glyph';loadingGlyph.setAttribute('aria-hidden','true');
 loadingIndicator.append(loadingGlyph,document.createTextNode('Loading audio…'));
-$('status').before(loadingIndicator);
-const disposeAudioLoading=mountAudioLoading(audio,loadingIndicator,status,retry);
+const audioStatus=document.createElement('div');audioStatus.className='audio-status';
+$('status').before(audioStatus);audioStatus.append(loadingIndicator,$('status'));
+let disposeAudioLoading=()=>{};
+import('./audio-loading.mjs').then(({mountAudioLoading})=>{
+  disposeAudioLoading=mountAudioLoading(audio,loadingIndicator,status,retry);
+  if(audio.src && audio.readyState<2)audio.dispatchEvent(new Event('loadstart'));
+}).catch(()=>{loadingIndicator.hidden=true;});
 
 function transcriptQuery() {
   const query = new URLSearchParams();
@@ -152,7 +156,7 @@ function centreTranscriptRow(row) {
   copy.scrollTo({top:Math.max(0,target),behavior:'smooth'});
 }
 function closeTranscript() {
-  const panel = $('transcript-dialog'); if(panel) panel.hidden = true;
+  const panel = $('transcript-dialog'); if(panel) { if(panel.tagName==='DIALOG') panel.close(); panel.hidden = true; }
   document.querySelector('.art-side')?.classList.remove('show-transcript');
   document.querySelector('.player-shell')?.classList.remove('show-transcript');
 }
@@ -160,6 +164,15 @@ function openTranscript() {
   let panel = $('transcript-dialog');
   const art = document.querySelector('.art-side');
   if(!panel || !art) return;
+  if(window.matchMedia('(max-width:720px)').matches) {
+    if(panel.tagName !== 'DIALOG') {
+      const dialog=document.createElement('dialog');dialog.id=panel.id;dialog.setAttribute('aria-label','Transcript');
+      dialog.append(...panel.childNodes);panel.replaceWith(dialog);document.body.append(dialog);panel=dialog;
+    }
+    panel.hidden=false;if(!panel.open)panel.showModal();
+    loadTranscript().then(()=>{updateTranscriptPosition(audio.currentTime);if(activeTranscriptRow)centreTranscriptRow(activeTranscriptRow.row);}).catch(()=>{});
+    return;
+  }
   if(panel.tagName === 'DIALOG') {
     const inline = document.createElement('section');
     inline.id = panel.id; inline.className = 'inline-transcript'; inline.setAttribute('aria-label','Transcript');
@@ -374,26 +387,10 @@ mountLibraryModal();
 
 // Fit episode titles; long notes scroll independently at a readable font size.
 function fitCopy() {
-  const shell = document.querySelector('.player-shell');
-  shell.classList.remove('compact-copy');
-  const fit = (id, minimum) => {
-    const element = $(id);
-    if (!element.getClientRects().length) return true;
-    element.style.fontSize = '';
-    let size = parseFloat(getComputedStyle(element).fontSize);
-    while (element.scrollHeight > element.clientHeight + 1 && size > minimum) {
-      size -= .5; element.style.fontSize = `${size}px`;
-    }
-    return element.scrollHeight <= element.clientHeight + 1;
-  };
-  const quote = $('quote');
-  const scrolling = quote.scrollHeight > quote.clientHeight + 1;
-  if (scrolling) quote.tabIndex = 0; else quote.removeAttribute('tabindex');
-  if(window.matchMedia('(max-width:720px)').matches) { $('episode-title').style.fontSize=''; return; }
-  if (!fit('episode-title', 14)) {
-    shell.classList.add('compact-copy');
-    fit('episode-title', 12);
-  }
+  document.querySelector('.player-shell').classList.remove('compact-copy');
+  $('episode-title').style.fontSize='';
+  const quote=$('quote');
+  if(quote.scrollHeight>quote.clientHeight+1)quote.tabIndex=0;else quote.removeAttribute('tabindex');
 }
 
 let fitFrame;
@@ -401,6 +398,9 @@ const scheduleFit = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAn
 const layoutObserver = new ResizeObserver(scheduleFit);
 layoutObserver.observe(document.querySelector('main'));
 layoutObserver.observe($('quote')); 
+new MutationObserver(scheduleFit).observe(document.querySelector('.episode-heading'), {childList:true,subtree:true,characterData:true});
+document.fonts?.ready.then(scheduleFit);
+window.addEventListener('resize',scheduleFit);
 scheduleFit();
 
 // Close the options popover as its action opens a dialog (native Escape/outside dismissal remains available).
