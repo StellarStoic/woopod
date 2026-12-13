@@ -70,7 +70,7 @@ test("a plain clip keeps the range wording it always had", () => {
 test("an over-long query still yields the generic card and no query in the canonical", () => {
     // No episode metadata: with nothing resolved and a query too long to trust, the card must not
     // pretend to know anything about the link.
-    const filler = "x".repeat(5121);
+    const filler = "x".repeat(8193);
     const data = shareMetadata(clipUrl(`s=1&e=2&c=${filler}`), null);
     assert.equal(data.title, "A good listen, shared with Woopod");
     assert.equal(data.url, `${CANONICAL}/c`);

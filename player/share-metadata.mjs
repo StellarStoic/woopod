@@ -62,7 +62,7 @@ export function shareMetadata(requestUrl, episode = null) {
   const mode = /^\/c\/?$/.test(u.pathname) ? 'clip' : /^\/show\/?$/.test(u.pathname) ? 'show' : /^\/r\/?$/.test(u.pathname) ? 'radio' : 'episode';
   // radio keeps its trailing slash: the app emits /r/?… and the canonical card must not renounce it
   const path = mode === 'clip' ? '/c' : mode === 'show' ? '/show' : mode === 'radio' ? '/r/' : '/p';
-  const validQuery = new TextEncoder().encode(u.search.slice(1)).length <= 5120 && [...u.searchParams.keys()].every(k => u.searchParams.getAll(k).length === 1);
+  const validQuery = new TextEncoder().encode(u.search.slice(1)).length <= 8192 && [...u.searchParams.keys()].every(k => u.searchParams.getAll(k).length === 1);
   const q = validQuery ? u.searchParams : new URLSearchParams();
   const title = limit(clean(episode?.title || (q.has('audio') ? q.get('title') : '')), 150);
   const podcast = limit(clean(episode?.podcast || (q.has('audio') ? q.get('podcast') : '')), 100);
@@ -79,7 +79,7 @@ export function shareMetadata(requestUrl, episode = null) {
     ? (stitched ? ` · ${stitched.count} ranges · ${duration(stitched.total)}` : '')
     : plainRange;
   const note = mode === 'clip' ? comment(q.get('c')) : '';
-  const highlight = mode === 'clip' ? comment(q.get('h'), 500, 2048) : '';
+  const highlight = mode === 'clip' ? comment(q.get('h'), 1000, 4096) : '';
   const description = mode === 'radio'
     ? (title ? limit(`Listen to ${title} live on Woopod.`, 220) : 'Listen to a live radio station on Woopod.')
     : mode === 'show' ? limit(clean(episode?.description) || 'Discover this podcast on Woopod.', 220) : limit(highlight ? `“${highlight}”${note ? ` — ${note}` : ''}${range}` : note ? `“${note}”${range}` : `${mode === 'clip' ? 'Listen to a clip' : 'Listen to this episode'}${podcast ? ` from ${podcast}` : ''} on Woopod${mode === 'clip' ? range : ''}.`, 220);
