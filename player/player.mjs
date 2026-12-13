@@ -2,7 +2,7 @@ import { applySharedTheme } from './theme.mjs';
 import { mountChapters } from './chapters.mjs';
 import { mountDescription } from './description.mjs';
 import { mountConversation } from './conversation.mjs';
-import { parseLink, publicUrl, radioUrl, bounds, timecode, BoundedPlayback, resolverError } from './core.mjs';
+import { parseLink, publicUrl, radioUrl, bounds, timecode, BoundedPlayback, StitchedPlayback, resolverError } from './core.mjs';
 import { addHistory, setupLikeButton, mountLibraryModal } from './library.mjs';
 
 const $ = id => document.getElementById(id);
@@ -22,7 +22,7 @@ const showLink = (id, value, validate = publicUrl) => {
 function renderPosition() {
   if (!controller) return;
   const { start, end } = controller;
-  const time = Math.min(end, Math.max(start, audio.currentTime));
+  const time = Math.min(end, Math.max(start, controller.position ?? audio.currentTime));
   $('seek').value = String(time);
   $('seek').setAttribute('aria-valuetext', `${timecode(time)} of ${timecode(end)}`);
   $('timeline').style.setProperty('--progress', `${100 * (time - start) / (end - start)}%`);
@@ -30,7 +30,7 @@ function renderPosition() {
   $('remaining').textContent = `−${timecode(end - time)}`;
   icon('play', audio.paused ? 'play' : 'pause');
   controlLabel('play', audio.paused ? (time >= end ? 'Replay' : 'Play') : 'Pause');
-  updateTranscriptPosition(time);
+  updateTranscriptPosition(audio.currentTime);
 }
 function showError(message) {
   clearTimeout(durationTimer);
@@ -91,7 +91,7 @@ function renderTranscript(data) {
       seek.textContent = timecode(segment.start); seek.setAttribute('aria-label', `Play from ${timecode(segment.start)}`);
       seek.addEventListener('click', () => {
         if (!controller) { status('The episode is still loading. Try this time again in a moment.'); return; }
-        controller.seek(segment.start); controller.play();
+        if(controller.seekSource) controller.seekSource(segment.start); else controller.seek(segment.start); controller.play();
       }); row.append(seek);
     }
     const words = document.createElement('p');
@@ -237,7 +237,7 @@ try {
   }
   if(metadata.hasChapters && $('open-chapters')) {
     $('open-chapters').hidden = false;
-    mountChapters($('open-chapters'), request, position => { if(controller) { audio.currentTime = Math.min(controller.end, Math.max(controller.start, position)); } });
+    mountChapters($('open-chapters'), request, position => { if(controller) { if(controller.seekSource) controller.seekSource(position); else audio.currentTime = Math.min(controller.end, Math.max(controller.start, position)); } });
   }
   if (metadata.hasTranscript && $('open-transcript')) {
     $('open-transcript').hidden = false;
@@ -251,10 +251,14 @@ try {
     try {
       const selected = bounds(request, audio.duration);
       initialized = true;
-      controller = new BoundedPlayback(audio, selected, { clip: mode === 'clip', update: renderPosition, failure: m => status(m, true) });
-      audio.currentTime = selected.start;
-      $('seek').min = String(selected.start); $('seek').max = String(selected.end);
-      $('range-label').textContent = mode === 'clip' ? `${timecode(selected.start)} — ${timecode(selected.end)}` : timecode(selected.end);
+      const options = {clip: mode === 'clip', update: renderPosition, failure: m => status(m, true)};
+      if(request.ranges) {
+        request.ranges.forEach(r => bounds({...request, start:r.start, end:r.end}, audio.duration));
+        controller = new StitchedPlayback(audio, request.ranges, options);
+      } else controller = new BoundedPlayback(audio, selected, options);
+      audio.currentTime = request.ranges?.[0].start ?? selected.start;
+      $('seek').min = String(controller.start); $('seek').max = String(controller.end);
+      $('range-label').textContent = mode === 'clip' ? request.ranges ? `${request.ranges.length} segments · ${timecode(controller.end)}` : `${timecode(selected.start)} — ${timecode(selected.end)}` : timecode(selected.end);
       for (const id of ['play', 'restart', 'back', 'forward', 'seek']) $(id).disabled = false;
       status(request.demo ? 'Original sound sample.' : 'Ready when you are.');
       renderPosition();
@@ -263,12 +267,12 @@ try {
   audio.addEventListener('loadedmetadata', initialize);
   audio.addEventListener('durationchange', () => {
     initialize();
-    if (controller && Number.isFinite(audio.duration) && controller.end > audio.duration + .001) showError('The episode length changed; this selection no longer fits.');
+    if (controller && Number.isFinite(audio.duration) && !request.ranges && controller.end > audio.duration + .001) showError('The episode length changed; this selection no longer fits.');
   });
   audio.addEventListener('playing', () => status('Listening.'));
   audio.addEventListener('play', () => status('Starting audio…'));
   audio.addEventListener('waiting', () => { if (initialized && !audio.paused) status('Buffering…'); });
-  audio.addEventListener('pause', () => { if (controller) status(audio.currentTime >= controller.end ? 'A good place to pause. Replay whenever you like.' : 'Paused. Take your time.'); });
+  audio.addEventListener('pause', () => { if (controller) status((controller.position ?? audio.currentTime) >= controller.end ? 'A good place to pause. Replay whenever you like.' : 'Paused. Take your time.'); });
   audio.addEventListener('error', () => showError('This audio could not load. The publisher may be unavailable or this browser may not support the recording.'));
   audio.src = metadata.audio;
   mountConversation({request, metadata, shareUrl: () => {
@@ -347,8 +351,8 @@ $('play').addEventListener('click', () => {
   else if (mode === 'radio') { if (audio.paused) audio.play().then(renderRadio).catch(() => status('The browser refused to start the stream. Press play again, or open the stream directly.', true)); else { audio.pause(); renderRadio(); } }
 });
 $('restart').addEventListener('click', () => { if (controller) { controller.seek(controller.start); controller.play(); } });
-$('back').addEventListener('click', () => controller?.seek(audio.currentTime - 15));
-$('forward').addEventListener('click', () => controller?.seek(audio.currentTime + 30));
+$('back').addEventListener('click', () => controller?.seek((controller.position ?? audio.currentTime) - 15));
+$('forward').addEventListener('click', () => controller?.seek((controller.position ?? audio.currentTime) + 30));
 $('seek').addEventListener('input', () => controller?.seek(Number($('seek').value)));
 $('speed').addEventListener('input', () => { audio.playbackRate = Number($('speed').value); $('speed-value').textContent = `${Number($('speed').value)}×`; });
 document.addEventListener('click', e => { const settings = document.querySelector('.settings'); if (settings && !settings.contains(e.target)) settings.open = false; });

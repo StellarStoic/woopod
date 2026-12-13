@@ -64,7 +64,18 @@ export function parseLink(search, mode) {
     result.chapterTitle = decodeComment(q.get('ct'));
     result.start = seconds(q.get('s')); result.end = seconds(q.get('e'));
     if (result.end <= result.start) throw new Error('The clip must end after it starts.');
-  } else if (q.has('s') || q.has('e')) throw new Error('Use a clip link to share selected times.');
+    if(q.has('r')) {
+      result.ranges = q.get('r').split(';').map(pair => {
+        const parts = pair.split(',');
+        if(parts.length !== 2) throw new Error('Invalid stitched clip range.');
+        const start = seconds(parts[0]), end = seconds(parts[1]);
+        if(end <= start) throw new Error('Invalid stitched clip range.');
+        return {start, end};
+      });
+      if(result.ranges.length < 2) throw new Error('A stitched clip needs multiple ranges.');
+    }
+
+  } else if (q.has('s') || q.has('e') || q.has('r')) throw new Error('Use a clip link to share selected times.');
   if (q.has('audio')) {
     if (mode === 'clip') throw new Error('A clip needs its original podcast feed and episode identity.');
     result.audio = publicUrl(q.get('audio'));
@@ -136,4 +147,48 @@ export class BoundedPlayback {
   }
   seek(time) { this.audio.currentTime = Math.max(this.start, Math.min(this.end, time)); this.enforce(); this.update(); }
   dispose() { this.audio.pause(); this.cancel(); this.listeners.forEach(([n, f]) => this.audio.removeEventListener(n, f)); }
+}
+
+// Ordered source ranges share one virtual timeline; no publisher audio is uploaded or merged.
+export class StitchedPlayback extends BoundedPlayback {
+  constructor(audio, ranges, options = {}) {
+    const total = ranges.reduce((sum, r) => sum + r.end - r.start, 0);
+    super(audio, {start: 0, end: total}, options);
+    this.ranges = ranges; this.index = 0;
+  }
+  get selected() { return this.ranges[this.index]; }
+  get position() {
+    const before = this.ranges.slice(0, this.index).reduce((sum,r) => sum + r.end-r.start,0);
+    return before + Math.max(0, Math.min(this.selected.end-this.selected.start, this.audio.currentTime-this.selected.start));
+  }
+  enforce() {
+    if(this.audio.seeking) return true;
+    if(this.audio.currentTime >= this.selected.end) {
+      if(this.index < this.ranges.length-1) { this.index++; this.audio.currentTime = this.selected.start; return true; }
+      this.audio.pause(); this.cancel(); this.audio.currentTime = this.selected.end; return false;
+    }
+    if(this.audio.currentTime < this.selected.start) this.audio.currentTime = this.selected.start;
+    return true;
+  }
+  arm() {
+    clearTimeout(this.timer);
+    if(this.audio.paused || !this.advancing || this.audio.seeking) return;
+    const ms = (this.selected.end-this.audio.currentTime)*1000/this.audio.playbackRate;
+    this.timer=setTimeout(()=>{if(this.enforce()) this.arm();this.update();},Math.min(2147483647,Math.max(4,ms)));
+  }
+  async play() {
+    if(this.position >= this.end-.02) this.seek(0);
+    try { await this.audio.play(); } catch { this.failure('Playback could not start. Try again.'); }
+  }
+  seek(time) {
+    let left=Math.max(0,Math.min(this.end,time));
+    this.index=0;
+    while(this.index<this.ranges.length-1 && left>=this.selected.end-this.selected.start) {left-=this.selected.end-this.selected.start;this.index++;}
+    this.audio.currentTime=this.selected.start+left;this.update();
+  }
+  seekSource(time) {
+    const index=this.ranges.findIndex(r=>time>=r.start && time<r.end);
+    if(index<0) return;
+    this.index=index;this.audio.currentTime=time;this.update();
+  }
 }
