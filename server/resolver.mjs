@@ -14,7 +14,7 @@ import { episodeByGuidEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastinde
 export const FEED_MAX_BYTES = 24_000_000;
 const FEED_TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 3;
-const QUERY_MAX_BYTES = 2048;          // the same bound Android applies
+const QUERY_MAX_BYTES = 5120;          // the same bound Android applies
 
 const PRIVATE_HOST = /^(?:localhost|.*\.(?:localhost|local|internal|home|lan)|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i;
 

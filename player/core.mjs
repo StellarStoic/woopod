@@ -27,19 +27,21 @@ export function resolverError(body) {
 
 export function decodeComment(encoded, label = 'comment') {
   if (!encoded) return '';
+  const maxPoints = label === 'highlight' ? 500 : 280;
+  const maxBytes = label === 'highlight' ? 2048 : 1024;
   if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error(`The ${label} in this link is not valid.`);
   let text;
   try {
     const raw = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
-    if (raw.length > 1024) throw new Error();
+    if (raw.length > maxBytes) throw new Error();
     text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
   } catch { throw new Error(`The ${label} in this link is not valid UTF-8 text.`); }
-  if ([...text].length > 280) throw new Error(`The clip ${label} exceeds 280 characters.`);
+  if ([...text].length > maxPoints) throw new Error(`The clip ${label} exceeds ${maxPoints} characters.`);
   return text;
 }
 
 export function parseLink(search, mode) {
-  if (new TextEncoder().encode(search.replace(/^\?/, '')).length > 2048) throw new Error('This shared link is too long.');
+  if (new TextEncoder().encode(search.replace(/^\?/, '')).length > 5120) throw new Error('This shared link is too long.');
   const q = new URLSearchParams(search);
   for (const key of q.keys()) if (q.getAll(key).length !== 1) throw new Error(`This link repeats the ${key} field.`);
   if (q.has('demo')) {
