@@ -1,0 +1,10 @@
+{
+  "names": {
+    "_": "71246e0a680cdffeaba240eb8fa2964d321ea75a9a76554c889db75836b1dd0c"
+  },
+  "relays": {
+    "71246e0a680cdffeaba240eb8fa2964d321ea75a9a76554c889db75836b1dd0c": [
+      "wss://nostr.woopod.com"
+    ]
+  }
+}
