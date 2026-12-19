@@ -136,7 +136,7 @@ footer { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; display: gri
 }
 
 @media (max-width: 430px) {
-  h1 { font-size: 4.2rem; }.button { width: 100%; }.device { border-radius: 40px; }.device-screen { border-radius: 31px; }.mock-show:nth-of-type(5) { display: none; }.theme-stage { min-height: 550px; }.vinyl { width: 310px; height: 310px; }.theme-stage::before { width: 340px; height: 340px; }.mini-player { padding: 22px; }.icon-card { grid-template-columns: 58px 1fr; padding: 22px; }.icon-card i { width: 52px; height: 52px; }.icon-card svg { width: 27px; height: 27px; }.status-key { display: grid; grid-template-columns: 1fr 1fr; }.doc-group summary small { display: none; }
+  h1 { font-size: 4.2rem; }.button { width: 100%; }.device { border-radius: 40px; }.device-screen { border-radius: 31px; }.theme-stage { min-height: 550px; }.vinyl { width: 310px; height: 310px; }.theme-stage::before { width: 340px; height: 340px; }.mini-player { padding: 22px; }.icon-card { grid-template-columns: 58px 1fr; padding: 22px; }.icon-card i { width: 52px; height: 52px; }.icon-card svg { width: 27px; height: 27px; }.status-key { display: grid; grid-template-columns: 1fr 1fr; }.doc-group summary small { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -176,3 +176,43 @@ footer { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; display: gri
 .icon-card i.funding-icon-example { color: #f7931a; }
 
 .doc-preview { cursor: pointer; }
+
+/* Scale the two Android previews with their own handset width. */
+.device { container-type:inline-size; --tint:color-mix(in srgb,var(--accent) 45%,#064333); }
+.device-screen { padding:12cqw 4cqw 15cqw; }
+.mock-status { font-size:2.8cqw; top:3cqw; }
+.device-speaker { height:4cqw; width:4cqw; top:5cqw; }
+.device .mock-nav { height:15cqw; }
+.device .mock-nav span { font-size:2.85cqw; gap:1cqw; }
+.device .mock-nav svg { width:5.7cqw; height:5.7cqw; }
+.device .mock-nav .selected,.mock-filters span { background:var(--accent); color:#10201a; color:contrast-color(var(--accent)); }
+.player-demo .device-screen { display:flex; flex-direction:column; justify-content:space-evenly; }
+.player-demo .device-screen > div:not(.mock-nav,.mock-status) { margin-block:0; }
+.mini-head { font-size:6cqw; }
+.device .mini-head svg,.mock-toolbar > svg { color:#25332d; }
+.mini-art { width:77%; box-shadow:0 0 12cqw rgba(32,105,82,.38); }
+.demo-cover span { font-size:4cqw; }.demo-cover b { font-size:21cqw; }.demo-cover small { font-size:2.4cqw; }
+.mini-episode span { display:grid; gap:3cqw; }
+.mini-episode b { font-size:4.4cqw; }.mini-episode small { font-size:3.7cqw; }
+.player-demo .timeline { background:#cad8d1; overflow:visible; }
+.player-demo .timeline i { width:30.75%; background:var(--tint); position:relative; }
+.timeline i::after { content:""; position:absolute; right:-1.6cqw; top:50%; transform:translateY(-50%); width:3.2cqw; aspect-ratio:1; background:inherit; border-radius:50%; }
+.player-demo .time { color:#44544c; font-size:3.5cqw; }
+.player-buttons { gap:11cqw; }
+.player-buttons span.main-play { width:19cqw; height:19cqw; }
+.mini-actions { padding:2cqw; }
+.mini-actions svg,.mini-episode svg { width:6cqw; height:6cqw; }
+.theme-stage .device { width:min(385px,88vw,100%); transform:rotate(-2deg); }
+.theme-stage { grid-template-columns:minmax(0,1fr); min-width:0; }
+.library-demo .mock-search { height:12cqw; font-size:4cqw; justify-content:space-between; }
+.mock-search b,.mock-show svg,.mock-mini svg { color:var(--tint); }
+.mock-filters { display:flex; align-items:center; gap:1.6cqw; margin:3cqw 0; }
+.mock-filters span { padding:1.6cqw 3cqw; font-size:3.4cqw; font-weight:650; }
+.mock-filters svg { margin-left:auto; }
+.library-demo svg { width:6cqw; height:6cqw; }
+.library-demo .mock-show { grid-template-columns:14cqw 1fr auto; gap:3cqw; padding:1.75cqw; margin-top:1.8cqw; border:1px solid #d5dfd9; }
+.library-demo .mock-cover { width:14cqw; height:14cqw; font-size:5cqw; border-radius:2cqw; background:linear-gradient(145deg,#245d4c,#141b18); }
+.mock-show:nth-child(even) .mock-cover { background:linear-gradient(35deg,#341d43,#cc7057); }
+.mock-show:nth-child(3n) .mock-cover { background:linear-gradient(135deg,#103458,#579bbb); }
+.library-demo b { font-size:3.9cqw; }.library-demo small { font-size:3.2cqw; }
+.library-demo .mock-mini { bottom:15cqw; height:17cqw; min-height:0; padding:2cqw 4cqw; background:#e4efe9; border-top:2px solid var(--tint); }

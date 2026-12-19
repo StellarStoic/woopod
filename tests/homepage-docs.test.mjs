@@ -57,3 +57,13 @@ test("Android downloads are live and only Zapstore is pending", async () => {
   assert.equal(JSON.parse(decodeURIComponent(config)).id, "dev.woopod");
   assert.match(page, /<button [^>]*zapstore-badge[^>]*disabled>[\s\S]*?Coming soon<\/small>Zapstore/);
 });
+
+test("Player leads the homepage and the theme preview mixes all three Library sources", async () => {
+  const html = await source("index.html");
+  const player = html.indexOf('class="device player-demo"');
+  const library = html.indexOf('class="device library-demo"');
+  assert.ok(player >= 0 && library > player);
+  assert.match(html.slice(player, library), /mini-actions.*#i-favourite/);
+  assert.match(html.slice(library), /mock-filters.*Podcasts.*Radio.*Local/);
+  assert.match(html.slice(library), /#i-folder-music[\s\S]*#i-file-music/);
+});

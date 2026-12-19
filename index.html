@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261219-download">
+  <link rel="stylesheet" href="styles.css?v=20261219-previews">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -130,18 +130,21 @@
       <div class="hero-device-wrap" data-depth="0.06">
         <div class="signal-card signal-card-one" data-depth="0.14"><span>theme</span><b>any color</b></div>
         <div class="signal-card signal-card-two" data-depth="-0.08"><span>feeds</span><b>direct RSS</b></div>
-        <div class="device" aria-label="Illustration of the woopod Library screen">
+        <div class="device player-demo" role="img" aria-label="Illustration of the woopod Player screen">
           <div class="device-speaker"></div>
           <div class="device-screen">
             <div class="mock-status"><span>09:41</span><span>◒ 87%</span></div>
-            <div class="mock-toolbar"><div class="mock-search"><span>Search library</span></div><svg><use href="#i-more"/></svg></div>
-            <div class="mock-show active"><div class="mock-cover cover-a">W</div><div><b>Signals &amp; Stories</b><small>42 episodes</small></div><span>→</span></div>
-            <div class="mock-show"><div class="mock-cover cover-b">F</div><div><b>Future Commons</b><small>118 episodes</small></div><span>→</span></div>
-            <div class="mock-show"><div class="mock-cover cover-c">N</div><div><b>Night Frequency</b><small>27 episodes</small></div><span>→</span></div>
-            <div class="mock-mini"><span><b>Listening now</b><small>Space for another voice</small></span><svg><use href="#i-pause"/></svg></div>
+          <div class="mini-head"><span>Podcasting 2.0</span><svg aria-hidden="true"><use href="#i-more"/></svg></div>
+          <div class="mini-art" aria-label="Illustrative artwork for Podcasting 2.0"><div class="demo-cover"><span>PODCASTING</span><b>2.0</b><small>ADAM CURRY · DAVE JONES</small></div></div>
+          <div class="mini-episode"><svg aria-hidden="true"><use href="#i-status"/></svg><div><b>The Open Podcast Ecosystem</b><small>Value for Value</small></div><svg aria-hidden="true"><use href="#i-chapters"/></svg></div>
+          <div class="timeline"><i></i></div>
+          <div class="time"><span>18:42</span><span>42:07 left</span></div>
+          <div class="player-buttons" aria-hidden="true"><span><svg><use href="#i-back15"/></svg><small>15</small></span><span class="main-play"><svg><use href="#i-pause"/></svg></span><span><svg><use href="#i-forward30"/></svg><small>30</small></span></div>
+          <div class="mini-actions" aria-label="Player actions"><svg><title>Bookmarks</title><use href="#i-bookmark"/></svg><svg><title>Share</title><use href="#i-share"/></svg><svg><title>Value for value</title><use href="#i-v4v"/></svg><svg><title>Create clip</title><use href="#i-scissors"/></svg><svg><title>Comments</title><use href="#i-chat"/></svg><svg><use href="#i-favourite"/></svg></div>
+
             <div class="mock-nav">
-              <span class="selected"><svg><use href="#i-nav-library"/></svg>Library</span>
-              <span><svg><use href="#i-player"/></svg>Player</span>
+              <span><svg><use href="#i-nav-library"/></svg>Library</span>
+              <span class="selected"><svg><use href="#i-player"/></svg>Player</span>
               <span><svg><use href="#i-nav-playlist"/></svg>Playlist</span>
               <span><svg><use href="#i-nav-discover"/></svg>Discover</span>
               <span><svg><use href="#i-nav-you"/></svg>You</span>
@@ -173,21 +176,34 @@
       <div class="theme-copy reveal">
         <p class="eyebrow">Make it yours</p>
         <h2 id="theme-title">One color.<br><em>Infinite moods.</em></h2>
-        <p>The interface derives its emphasis from one chosen hue. Try it here—the page and the miniature player respond together.</p>
+        <p>The interface derives its emphasis from one chosen hue. Try it here—the page and the Library preview respond together.</p>
         <label class="color-control"><span>Theme color</span><input type="color" value="#7ce2c0" data-color aria-label="Choose demo theme color"><output data-color-value>#7CE2C0</output></label>
         <button class="text-button" type="button" data-font>Change the type mood <span aria-hidden="true">Aa</span></button>
       </div>
       <div class="theme-stage reveal" data-depth="0.035">
         <div class="vinyl" aria-hidden="true"><i></i></div>
-        <div class="mini-player">
-          <div class="mini-head"><span>Podcasting 2.0</span><svg aria-hidden="true"><use href="#i-more"/></svg></div>
-          <div class="mini-art" aria-label="Illustrative artwork for Podcasting 2.0"><div class="demo-cover"><span>PODCASTING</span><b>2.0</b><small>ADAM CURRY · DAVE JONES</small></div></div>
-          <div class="mini-episode"><svg aria-hidden="true"><use href="#i-played"/></svg><div><b>Podcasting 2.0</b><small>Example episode · chapters</small></div><svg aria-hidden="true"><use href="#i-chapters"/></svg></div>
-          <div class="timeline"><i></i></div>
-          <div class="time"><span>18:42</span><span>42:07 left</span></div>
-          <div class="player-buttons" aria-hidden="true"><span><svg><use href="#i-back15"/></svg><small>15</small></span><span class="main-play"><svg><use href="#i-pause"/></svg></span><span><svg><use href="#i-forward30"/></svg><small>30</small></span></div>
-          <div class="mini-actions" aria-label="Player actions"><svg><title>Bookmarks</title><use href="#i-bookmark"/></svg><svg><title>Share</title><use href="#i-share"/></svg><svg><title>Value for value</title><use href="#i-v4v"/></svg><svg><title>Create clip</title><use href="#i-scissors"/></svg><svg><title>Comments</title><use href="#i-chat"/></svg></div>
-          <p class="demo-disclaimer">Illustrative player · Podcasting 2.0</p>
+        <div class="device library-demo" role="img" aria-label="Illustration of the woopod Library screen">
+          <div class="device-speaker"></div>
+          <div class="device-screen">
+            <div class="mock-status"><span>09:41</span><span>◒ 87%</span></div>
+            <div class="mock-toolbar"><div class="mock-search"><span>Search library</span><b>Go</b></div><svg><use href="#i-more"/></svg></div>
+            <div class="mock-filters"><span>Podcasts</span><span>Radio</span><span>Local</span><svg><use href="#i-sort"/></svg></div>
+            <div class="mock-show"><div class="mock-cover">2.0</div><div><b>Podcasting 2.0</b><small>Last episode 2 days ago</small></div><svg><use href="#i-pin"/></svg></div>
+            <div class="mock-show"><div class="mock-cover">FM</div><div><b>Night Frequency</b><small>Radio · Jazz · London</small></div></div>
+            <div class="mock-show"><div class="mock-cover">LP</div><div><b>Record collection</b><small>3 folders · 28 files</small></div><svg><use href="#i-folder-music"/></svg></div>
+            <div class="mock-show"><div class="mock-cover">S</div><div><b>Signals &amp; Stories</b><small>Last episode 5 hours ago</small></div></div>
+            <div class="mock-show"><div class="mock-cover">♫</div><div><b>Morning Light.flac</b><small>Local · 04:32</small></div><svg><use href="#i-file-music"/></svg></div>
+            <div class="mock-show"><div class="mock-cover">101</div><div><b>Radio Horizon</b><small>Radio · Ljubljana</small></div></div>
+            <div class="mock-show"><div class="mock-cover">F</div><div><b>Field recordings</b><small>12 files</small></div><svg><use href="#i-folder-music"/></svg></div>
+            <div class="mock-mini"><span><b>Podcasting 2.0 · 42:07 left</b><small>The Open Podcast Ecosystem</small></span><svg><use href="#i-pause"/></svg></div>
+            <div class="mock-nav">
+              <span class="selected"><svg><use href="#i-nav-library"/></svg>Library</span>
+              <span><svg><use href="#i-player"/></svg>Player</span>
+              <span><svg><use href="#i-nav-playlist"/></svg>Playlist</span>
+              <span><svg><use href="#i-nav-discover"/></svg>Discover</span>
+              <span><svg><use href="#i-nav-you"/></svg>You</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -462,6 +478,6 @@
     <p class="fine-print">No external analytics, advertising, font or image request is made by this website build.</p>
   </footer>
 
-  <script type="module" src="app.js?v=20261219-download"></script>
+  <script type="module" src="app.js?v=20261219-previews"></script>
 </body>
 </html>
