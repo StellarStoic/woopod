@@ -217,6 +217,5 @@ footer { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; display: gri
 .mock-mini span b { font-size:3.45cqw; }
 .mock-mini span small { font-size:2.9cqw; }
 .mock-show .art-record { background:radial-gradient(circle,#171320 4%,#f59155 5% 19%,transparent 20% 62%,#dc674c 63%),repeating-radial-gradient(#131326 0 2px,#37344b 3px); }
-.mock-show .art-signals { background:repeating-radial-gradient(circle at 10% 85%,#ffd772 0 1cqw,#77264e 1.1cqw 2cqw); }
 .mock-show .art-morning { background:linear-gradient(155deg,transparent 58%,#743255 59% 71%,#321f45 72%),radial-gradient(circle at 55% 40%,#fff5b0 20%,transparent 21%),linear-gradient(#ec706b,#ffd86f); }
 .mock-show .art-field { background:linear-gradient(25deg,#123b30 36%,transparent 37%),linear-gradient(-35deg,#518c61 45%,transparent 46%),linear-gradient(135deg,#83c0da,#fff8c5); }
