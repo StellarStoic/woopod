@@ -48,3 +48,12 @@ test("the presentation uses current heart and funding icons and keeps amounts in
   assert.match(html, /A broken heart means/);
   assert.match(html, /Streaming without Wi-Fi/);
 });
+
+test("Android downloads are live and only Zapstore is pending", async () => {
+  const page = await source("index.html");
+  assert.doesNotMatch(page, /coming-soon-overlay/i);
+  assert.ok(page.includes('href="https://github.com/StellarStoic/woopod-releases/releases/latest/download/Woopod.apk"'));
+  const config = page.match(/obtainium:\/\/app\/([^"]+)/)[1];
+  assert.equal(JSON.parse(decodeURIComponent(config)).id, "dev.woopod");
+  assert.match(page, /<button [^>]*zapstore-badge[^>]*disabled>[\s\S]*?Coming soon<\/small>Zapstore/);
+});
