@@ -1,5 +1,7 @@
 # woopod public website
 
+The Android guide lives at [woopod.com/docs/](https://woopod.com/docs/). Update feature entries and icons in `docs/index.html`. Search and navigation use `docs/guide.js`.
+
 Static, buildless project homepage and current-feature documentation for GitHub Pages. The homepage makes no external font, analytics, advertising, image or JavaScript request. Player pages load the selected publisher’s audio/artwork and request feed metadata from the same-origin resolver.
 
 Android 0.17.3 adds a Subscribe/Subscribed row in the Player menu and a Subscribe/Unsubscribe action in the Playlist hold menu. Older queued episodes can recover their publisher feed when subscribing. New subscriptions appear at the top of Library as soon as they are saved. Unsubscribe asks for confirmation and keeps the playback queue.

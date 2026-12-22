@@ -1,4 +1,10 @@
-import { setupDocDetails } from './doc-details.mjs';
+function openLegacyGuide() {
+  if (["#documentation", "#icons"].includes(location.hash)) {
+    location.replace("docs/" + (location.hash === "#icons" ? "#icons" : ""));
+  }
+}
+window.addEventListener("hashchange", openLegacyGuide);
+openLegacyGuide();
 
 (() => {
   const root = document.documentElement;
@@ -106,33 +112,4 @@ import { setupDocDetails } from './doc-details.mjs';
   window.addEventListener('resize', onScroll);
   renderScroll();
 
-  const search = document.querySelector('[data-doc-search]');
-  const groups = [...document.querySelectorAll('.doc-group')];
-  const items = [...document.querySelectorAll('.doc-item')];
-  const count = document.querySelector('[data-doc-count]');
-  const noResults = document.querySelector('[data-no-results]');
-  count.textContent = String(items.length);
-
-  const setDocExpanded = setupDocDetails(items);
-
-  search.addEventListener('input', () => {
-    const terms = search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    let visibleCount = 0;
-    groups.forEach((group) => {
-      let visibleInGroup = 0;
-      group.querySelectorAll('.doc-item').forEach((item) => {
-        const haystack = `${item.dataset.search || ''} ${item.textContent}`.toLocaleLowerCase();
-        const matches = terms.every((term) => haystack.includes(term));
-        item.hidden = !matches;
-        if (terms.length && matches && item.classList.contains('has-more')) {
-          setDocExpanded(item, true);
-        }
-        if (matches) { visibleInGroup += 1; visibleCount += 1; }
-      });
-      group.hidden = visibleInGroup === 0;
-      if (terms.length && visibleInGroup) group.open = true;
-    });
-    count.textContent = String(visibleCount);
-    noResults.hidden = visibleCount !== 0;
-  });
 })();

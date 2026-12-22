@@ -10,7 +10,7 @@ test("the homepage keeps the Android app primary and frames the browser player a
   assert.doesNotMatch(html, /<a href="c\/\?demo=1">Player preview<\/a>/);
   assert.match(html, /A browser player when a link needs one/);
   assert.match(html, /Woopod itself remains the Android listening app/);
-  assert.match(html, /Chapters can show publisher artwork and open their associated links/);
+  assert.match(await source("docs/index.html"), /Chapters can show publisher artwork and open their associated links/);
 });
 
 test("a collapsed preview contains exactly 69 words and does not collapse shorter descriptions", () => {
@@ -24,7 +24,7 @@ test("a collapsed preview contains exactly 69 words and does not collapse shorte
 });
 
 test("disclosures preserve linked markup, are keyboard accessible, and expand search results", async () => {
-  const script = await source("app.js");
+  const script = await source("docs/guide.js");
   const details = await source("doc-details.mjs");
   const css = await source("styles.css");
   assert.match(script, /setupDocDetails\(items\)/);
@@ -38,7 +38,7 @@ test("disclosures preserve linked markup, are keyboard accessible, and expand se
 });
 
 test("the presentation uses current heart and funding icons and keeps amounts in payment review", async () => {
-  const html = await source("index.html");
+  const html = await source("docs/index.html");
   assert.doesNotMatch(html, /1% minimum|Boost with a message sits beside Boost/);
   assert.match(html, /review the recipients and amounts before confirming/i);
   for (const name of ["funding-lightning", "funding-bitcoin", "funding-paypal", "funding-kofi", "funding-patreon", "funding-buymeacoffee", "funding-githubsponsors", "funding-liberapay", "funding-stripe", "funding-globe", "highlighter", "status"]) {
@@ -66,4 +66,16 @@ test("Player leads the homepage and the theme preview mixes all three Library so
   assert.match(html.slice(player, library), /mini-actions.*#i-favourite/);
   assert.match(html.slice(library), /mock-filters.*Podcasts.*Radio.*Local/);
   assert.match(html.slice(library), /#i-folder-music[\s\S]*#i-file-music/);
+});
+
+test("documentation lives on its own page with working topic anchors", async () => {
+  const home = await source("index.html");
+  const guide = await source("docs/index.html");
+  assert.match(home, /href="docs\/"/);
+  assert.match(home, /href="docs\/#icons"/);
+  assert.doesNotMatch(home, /class="doc-item"/);
+  assert.ok((guide.match(/class="doc-item"/g) || []).length >= 67);
+  for (const [, id] of guide.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(guide.includes('id="' + id + '"'), id);
+  }
 });
