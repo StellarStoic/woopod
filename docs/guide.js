@@ -15,6 +15,11 @@ const autoExpanded = new Set();
 
 function filter() {
   const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const folders = document.querySelector('.folder-list');
+  const rows = [...folders.querySelectorAll('tbody tr')];
+  const matched = rows.filter(row => terms.length && terms.every(term => row.textContent.toLowerCase().includes(term)));
+  rows.forEach(row => { row.hidden = matched.length > 0 && !matched.includes(row); });
+  folders.open = matched.length > 0 || location.hash === '#artwork-folders';
   let count = 0;
   for (const [item, text] of index) {
     item.hidden = !terms.every(term => text.includes(term));
@@ -50,6 +55,7 @@ function markTopic() {
 function navigate() {
   menu.open = !mobile.matches;
   if (search.value) { search.value = ''; filter(); }
+  if (location.hash === '#artwork-folders') document.querySelector('.folder-list').open = true;
   document.getElementById(location.hash.slice(1))?.scrollIntoView();
   markTopic();
 }

@@ -6,7 +6,7 @@
   <title>Woopod documentation · Android guide</title>
   <meta name="description" content="Learn how to find podcasts, listen offline, play local music, tune audio and back up your Woopod library.">
   <link rel="icon" href="../favicon.ico">
-  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="guide.css?v=folders">
 </head>
 <body>
 <a class="skip" href="#main">Skip to guide</a>
@@ -126,6 +126,52 @@
 <article id="direct-rss-atom-subscriptions" class="doc-item" data-search="direct rss atom subscribe feeds url private link password bearer"><h3><a href="#direct-rss-atom-subscriptions">Direct RSS &amp; Atom subscriptions</a></h3><p>Paste the publisher’s HTTPS feed URL, read the full publisher show description and preview playable episodes with artwork and publication dates, then subscribe beside the show image. A subscribed show offers an unsubscribe confirmation. Search within the preview to filter that show’s episodes. Discover matches appear first without repeating in the rest of the list. Non-matching preview episodes have neutral grey borders; search matches have a thicker theme-coloured border and tinted background. The publisher feed remains the source of truth.</p><p><strong>Private RSS · Android preview 0.33.0</strong> Turn on Private RSS before pasting a personal feed link. Leave both fields blank for a personal link, enter both for password access, or enter a Bearer token in the second field alone. Redeem invitation codes with the publisher first. Only the original feed request receives login details. Audio must work without extra credentials. Private feeds are omitted from OPML. Re-enter access on a new device and protect backups that may contain private audio links.</p></article>
             <article id="local-playlists" class="doc-item" data-search="m3u m3u8 playlists local music extinf utf8"><h3><a href="#local-playlists">Local playlists</a></h3><p>Choose a folder in Settings that contains both the playlist and its music. In Library → Local, tap an M3U or M3U8 file. Woopod plays available tracks in file order, including repeats. It uses EXTINF labels when embedded metadata is missing. Relative paths and Android storage paths must stay inside the selected folder. Missing tracks are skipped. The player remembers the current track and position on this device.</p><p>Folder playback skips playlist documents. Local music stays separate from the podcast Playlist. Choose an online stream separately to open Radio. HLS links require an external player. Standalone HLS segment lists are unsupported.</p></article>
             <article id="play-local-audio" class="doc-item" data-search="local files folders audio music artist focus mode"><h3><a href="#play-local-audio">Play local audio</a></h3><p>Choose an audio folder in You → Settings, then tap Local in Library. Search finds files and folders inside it. Alphabetical mixes them with shows and stations. Local first puts them just below pinned items. Hidden folders are skipped. The player shows the album or folder above the cover and artist and title below. It looks for images alongside tracks and in Cover, Covers, Artwork, Album Art or Cover Art subfolders before using embedded art. From preview 0.33.0-preview.10, hold and drag a handle in the local player menu to reorder Equalizer, Alarms, Focus mode and cover cycling. Unlock the layout in Appearance if the handles are hidden. Equalizer opens the same presets, bands, bass and surround controls as You → Audio. In Android preview 0.33.0-preview.2, open the three-dot menu → Focus mode to silence notifications during playback. Podcasts, radio and local files share this setting. You can also turn cover cycling on or off and choose 5–60 seconds between images. From preview 0.33.0-preview.13, rotating covers crossfade over 700 ms. Matching CUE album artwork stays fixed even when cycling is enabled. Folder cards count visible subfolders and audio files directly inside. Tap a file to play it. In Android preview 0.33.0-preview.5, hold a file for Play only. Hold a folder to play it, pin it, view details or archive it. Hold and drag a folder action to reorder the menu. Archive hides items without moving them. Restore them from Archived. Play this folder plays its tracks alphabetically, then visits each visible subfolder in alphabetical order. After the last track in a nested folder, playback returns to the next sibling folder. From preview 0.33.0-preview.7, new folder sessions remember the selected parent on this device after a restart. Hold rewind or forward for the previous or next file. Local files stay out of Playlist and Discover. Player remembers the last local track and position on this device and reopens paused. Woopod uses read-only access. If sharing is enabled, only tracks with an embedded title can broadcast.</p></article>
+<article id="artwork-folders" class="doc-item" data-search="local files album artwork covers folders languages">
+<h3><a href="#artwork-folders">Album artwork folders</a></h3>
+<p>Put your images in a folder directly inside the album, for example <code>Music/Album/Slike/cover.jpg</code>. Woopod treats <b>Slike</b>, <b>slike</b> and <b>SLIKE</b> alike, whatever language your phone uses. Folders starting with a dot are skipped.</p>
+<p><strong>Woopod 0.34.0</strong> recognizes Cover, Covers, Artwork, Album Art and Cover Art. The expanded list below starts with <strong>Dev 0.35.0-preview.4</strong>.</p>
+<p>Missing a name? <a href="https://github.com/StellarStoic/woopod-releases/discussions/1">Suggest a folder name on GitHub</a> or message me on Signal at <strong>nip.44</strong>. Include the language and spelling you use.</p>
+<details class="folder-list"><summary>Folder names by language</summary>
+<table><thead><tr><th scope="col">Language</th><th scope="col">Recognized folder names</th></tr></thead>
+<tbody>
+<tr><th scope="row">Arabic</th> <td><bdi>صور</bdi>, <bdi>الصور</bdi>, <bdi>أغلفة</bdi>, <bdi>غلاف</bdi></td></tr>
+<tr><th scope="row">Bengali</th> <td><bdi>ছবি</bdi>, <bdi>প্রচ্ছদ</bdi></td></tr>
+<tr><th scope="row">Bulgarian</th> <td><bdi>снимки</bdi>, <bdi>корици</bdi></td></tr>
+<tr><th scope="row">Chinese</th> <td><bdi>封面</bdi>, <bdi>图片</bdi>, <bdi>圖片</bdi>, <bdi>图像</bdi>, <bdi>圖像</bdi>, <bdi>照片</bdi>, <bdi>专辑封面</bdi>, <bdi>專輯封面</bdi></td></tr>
+<tr><th scope="row">Croatian / Bosnian / Serbian</th> <td><bdi>slika</bdi>, <bdi>slike</bdi>, <bdi>fotografije</bdi>, <bdi>naslovnica</bdi>, <bdi>naslovnice</bdi>, <bdi>omot</bdi>, <bdi>omoti</bdi>, <bdi>слике</bdi>, <bdi>омоти</bdi>, <bdi>фотографије</bdi>, <bdi>насловнице</bdi></td></tr>
+<tr><th scope="row">Czech / Slovak</th> <td><bdi>obrázky</bdi>, <bdi>obrazky</bdi>, <bdi>obaly</bdi>, <bdi>fotky</bdi></td></tr>
+<tr><th scope="row">Danish</th> <td><bdi>billeder</bdi>, <bdi>omslag</bdi></td></tr>
+<tr><th scope="row">Dutch</th> <td><bdi>afbeeldingen</bdi>, <bdi>foto’s</bdi>, <bdi>foto's</bdi>, <bdi>hoezen</bdi>, <bdi>omslag</bdi></td></tr>
+<tr><th scope="row">English</th> <td><bdi>cover</bdi>, <bdi>covers</bdi>, <bdi>artwork</bdi>, <bdi>artworks</bdi>, <bdi>album art</bdi>, <bdi>albumart</bdi>, <bdi>cover art</bdi>, <bdi>album cover</bdi>, <bdi>album covers</bdi>, <bdi>image</bdi>, <bdi>images</bdi>, <bdi>picture</bdi>, <bdi>pictures</bdi>, <bdi>photo</bdi>, <bdi>photos</bdi>, <bdi>scans</bdi>, <bdi>booklet</bdi></td></tr>
+<tr><th scope="row">Finnish</th> <td><bdi>kuvat</bdi>, <bdi>kannet</bdi></td></tr>
+<tr><th scope="row">French</th> <td><bdi>pochette</bdi>, <bdi>pochettes</bdi>, <bdi>illustrations</bdi>, <bdi>couvertures</bdi>, <bdi>photos</bdi></td></tr>
+<tr><th scope="row">German</th> <td><bdi>bilder</bdi>, <bdi>fotos</bdi>, <bdi>bild</bdi>, <bdi>albumcover</bdi>, <bdi>plattenhüllen</bdi></td></tr>
+<tr><th scope="row">Greek</th> <td><bdi>εικόνες</bdi>, <bdi>φωτογραφίες</bdi>, <bdi>εξώφυλλα</bdi></td></tr>
+<tr><th scope="row">Hebrew</th> <td><bdi>תמונות</bdi>, <bdi>עטיפות</bdi></td></tr>
+<tr><th scope="row">Hindi</th> <td><bdi>चित्र</bdi>, <bdi>तस्वीरें</bdi>, <bdi>फोटो</bdi>, <bdi>कवर</bdi></td></tr>
+<tr><th scope="row">Hungarian</th> <td><bdi>képek</bdi>, <bdi>borítók</bdi></td></tr>
+<tr><th scope="row">Icelandic</th> <td><bdi>myndir</bdi></td></tr>
+<tr><th scope="row">Indonesian / Malay</th> <td><bdi>gambar</bdi>, <bdi>sampul</bdi></td></tr>
+<tr><th scope="row">Italian</th> <td><bdi>immagini</bdi>, <bdi>foto</bdi>, <bdi>copertina</bdi>, <bdi>copertine</bdi></td></tr>
+<tr><th scope="row">Japanese</th> <td><bdi>画像</bdi>, <bdi>写真</bdi>, <bdi>ジャケット</bdi>, <bdi>アートワーク</bdi></td></tr>
+<tr><th scope="row">Korean</th> <td><bdi>이미지</bdi>, <bdi>사진</bdi>, <bdi>표지</bdi>, <bdi>앨범 커버</bdi>, <bdi>커버</bdi></td></tr>
+<tr><th scope="row">Norwegian</th> <td><bdi>bilder</bdi>, <bdi>bilete</bdi>, <bdi>omslag</bdi></td></tr>
+<tr><th scope="row">Persian</th> <td><bdi>تصاویر</bdi>, <bdi>عکس‌ها</bdi>, <bdi>جلد</bdi></td></tr>
+<tr><th scope="row">Polish</th> <td><bdi>zdjęcia</bdi>, <bdi>zdjecia</bdi>, <bdi>obrazy</bdi>, <bdi>okładki</bdi>, <bdi>okladki</bdi></td></tr>
+<tr><th scope="row">Portuguese</th> <td><bdi>imagens</bdi>, <bdi>capas</bdi>, <bdi>capa</bdi>, <bdi>fotos</bdi></td></tr>
+<tr><th scope="row">Romanian</th> <td><bdi>imagini</bdi>, <bdi>fotografii</bdi>, <bdi>coperți</bdi></td></tr>
+<tr><th scope="row">Russian</th> <td><bdi>изображения</bdi>, <bdi>обложка</bdi>, <bdi>обложки</bdi>, <bdi>картинки</bdi>, <bdi>фото</bdi>, <bdi>фотографии</bdi></td></tr>
+<tr><th scope="row">Slovenian</th> <td><bdi>slika</bdi>, <bdi>slike</bdi>, <bdi>fotografije</bdi>, <bdi>ovitek</bdi>, <bdi>ovitki</bdi>, <bdi>ovojnice</bdi>, <bdi>naslovnica</bdi>, <bdi>naslovnice</bdi></td></tr>
+<tr><th scope="row">Spanish</th> <td><bdi>imágenes</bdi>, <bdi>imagenes</bdi>, <bdi>portada</bdi>, <bdi>portadas</bdi>, <bdi>carátulas</bdi>, <bdi>caratulas</bdi>, <bdi>fotos</bdi></td></tr>
+<tr><th scope="row">Swedish</th> <td><bdi>bilder</bdi>, <bdi>omslag</bdi></td></tr>
+<tr><th scope="row">Thai</th> <td><bdi>รูปภาพ</bdi>, <bdi>ภาพปก</bdi></td></tr>
+<tr><th scope="row">Turkish</th> <td><bdi>resimler</bdi>, <bdi>fotoğraflar</bdi>, <bdi>kapak</bdi>, <bdi>kapaklar</bdi>, <bdi>görseller</bdi></td></tr>
+<tr><th scope="row">Ukrainian</th> <td><bdi>зображення</bdi>, <bdi>обкладинки</bdi>, <bdi>фото</bdi></td></tr>
+<tr><th scope="row">Vietnamese</th> <td><bdi>hình ảnh</bdi>, <bdi>ảnh</bdi>, <bdi>bìa</bdi></td></tr>
+</tbody></table>
+</details>
+</article>
+
             <article id="complete-refreshable-episode-lists" class="doc-item" data-search="episode lists refresh pull down new numbers dates duration filter search library back"><h3><a href="#complete-refreshable-episode-lists">Complete, refreshable episode lists</a></h3><p>Pull down from the top of Library to check subscriptions with live progress. New entries merge without discarding older episodes omitted by shortened feeds. Opening a podcast starts at its header; Search this podcast filters its episodes, and episode cards show their length when available. The sort icon beside Search this podcast switches between newest and oldest first; the choice is backed up. Android Back or a tap on the selected Library button returns to the Library or Archived list.</p></article>
             <article id="archive-without-unsubscribing" class="doc-item" data-search="archive archived subscription restore"><h3><a href="#archive-without-unsubscribing">Archive without unsubscribing</a></h3><p>Move a quiet subscription out of the everyday Library while preserving its catalog, progress, artwork, offline files, queue entries and OPML export. Restore it at any time.</p></article>
             <article id="artwork-that-arrives-quickly" class="doc-item" data-search="artwork poster custom cover local cache"><h3><a href="#artwork-that-arrives-quickly">Artwork that arrives quickly</a></h3><p>List thumbnails, preview art and Player art use separate sizes and app-private caching. Import a local image to override a show’s cover; restore the publisher image later. In Appearance, turn on Player artwork glow for a soft, fading reflection of the current episode or chapter cover. Its shape changes slowly while playing and holds still when paused. The setting is backed up.</p></article>
@@ -316,5 +362,5 @@
 
 <footer><a href="../">Woopod home</a><a href="#start">Back to top ↑</a></footer>
 </main></div>
-<script type="module" src="guide.js"></script>
+<script type="module" src="guide.js?v=folders"></script>
 </body></html>

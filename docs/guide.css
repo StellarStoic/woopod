@@ -20,7 +20,7 @@ label{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid
 label:focus-within{outline:2px solid var(--accent)}
 label svg{width:18px;height:18px;color:var(--soft)}
 input{min-width:0;width:100%;border:0;outline:0;font:inherit;font-size:16px}
-summary{display:none}
+aside summary{display:none}
 nav small,.kicker{display:block;color:var(--accent);font-weight:720;font-size:11px;letter-spacing:.13em;text-transform:uppercase}
 nav small{padding:24px 12px 6px;color:var(--soft)}
 nav a{display:block;padding:7px 12px;color:#30433a;text-decoration:none;font-size:15px;border-radius:7px}
@@ -59,7 +59,16 @@ section+section{margin-top:58px}
  .bar{padding:0 16px;height:56px;gap:10px}.brand{font-size:20px}.brand img{width:30px}.docs{font-size:13px;padding-left:10px}.bar .back{font-size:12px}
  aside{background:#fcfdfc;top:56px;padding:12px 0;z-index:2;border:0;border-bottom:1px solid var(--line);max-height:calc(100dvh - 56px)}
  label{width:calc(100% - 112px);padding:7px 9px}
- summary{display:block;position:absolute;top:20px;right:0;font-weight:650;font-size:14px;color:var(--accent);cursor:pointer}
- summary:after{content:' ▾'}details[open] summary:after{content:' ▴'}
+ aside summary{display:block;position:absolute;top:20px;right:0;font-weight:650;font-size:14px;color:var(--accent);cursor:pointer}
+ aside summary:after{content:' ▾'}aside details[open] summary:after{content:' ▴'}
  main{padding-top:26px}ol{padding:18px 14px}ol li{padding-left:38px}.intro{font-size:17px}
 }
+
+.folder-list{margin-top:16px}
+.folder-list summary{display:list-item;cursor:pointer;color:var(--accent);font-weight:650;padding:10px 0}
+.folder-list table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:.95rem}
+.folder-list th,.folder-list td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.folder-list thead{background:var(--mint)}
+.folder-list th:first-child{width:36%}
+.folder-list tbody tr:nth-child(even){background:#f1f6f3}
+@media(max-width:480px){.folder-list th,.folder-list td{padding:8px 5px}}
