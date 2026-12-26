@@ -86,3 +86,14 @@ test("listener pages describe current actions without release numbers or develop
     assert.doesNotMatch(copy, /\b\d+\.\d+\.\d+\b|\b(?:dev|android) preview\b|preview documentation|\broadmap\b|\bfuture work\b/i);
   }
 });
+
+test("Nostr reference links each NIP to its own specification and lists event kinds", async () => {
+  const page = await source("docs/index.html");
+  assert.match(page, /href="#nostr"/);
+  const section = page.split('<section id="nostr">')[1].split('</section>')[0];
+  const links = [...section.matchAll(/href="https:\/\/github\.com\/nostr-protocol\/nips\/blob\/master\/(\d+)\.md">NIP-(\d+)<\/a>/g)];
+  assert.equal(links.length, section.match(/NIP-\d+/g).length);
+  for (const [, file, number] of links) assert.equal(file, number);
+  const kinds = [...section.matchAll(/<strong>Kinds? ([\d, ]+)<\/strong>/g)].flatMap(m => m[1].split(", ").map(Number));
+  assert.deepEqual([...new Set(kinds)].sort((a,b) => a-b), [0,1,5,7,1111,9734,9735,9802,13194,23194,23195,24133,30023,30078,30315]);
+});
