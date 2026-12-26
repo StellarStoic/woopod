@@ -79,3 +79,10 @@ test("documentation lives on its own page with working topic anchors", async () 
     assert.ok(guide.includes('id="' + id + '"'), id);
   }
 });
+
+test("listener pages describe current actions without release numbers or development labels", async () => {
+  for (const path of ["index.html", "docs/index.html"]) {
+    const copy = (await source(path)).replace(/<[^>]*>/g, " ");
+    assert.doesNotMatch(copy, /\b\d+\.\d+\.\d+\b|\b(?:dev|android) preview\b|preview documentation|\broadmap\b|\bfuture work\b/i);
+  }
+});
