@@ -46,7 +46,7 @@ test("the presentation uses current heart and funding icons and keeps amounts in
     assert.ok(html.includes(`href="#i-${name}"`), name);
   }
   assert.match(html, /A broken heart means/);
-  assert.match(html, /Streaming without Wi-Fi/);
+  assert.match(html, /Streaming on mobile data/);
 });
 
 test("Android downloads are live and only Zapstore is pending", async () => {
@@ -58,13 +58,13 @@ test("Android downloads are live and only Zapstore is pending", async () => {
   assert.match(page, /<button [^>]*zapstore-badge[^>]*disabled>[\s\S]*?Coming soon<\/small>Zapstore/);
 });
 
-test("Player leads the homepage and the theme preview mixes all three Library sources", async () => {
+test("Player leads the homepage and the theme preview shows all five Library filters", async () => {
   const html = await source("index.html");
   const player = html.indexOf('class="device player-demo"');
   const library = html.indexOf('class="device library-demo"');
   assert.ok(player >= 0 && library > player);
   assert.match(html.slice(player, library), /mini-actions.*#i-favourite/);
-  assert.match(html.slice(library), /mock-filters.*Podcasts.*Radio.*Local/);
+  assert.match(html.slice(library), /mock-filters.*Podcasts.*Radio.*Local.*Audiobooks.*Media servers/);
   assert.match(html.slice(library), /#i-folder-music[\s\S]*#i-file-music/);
 });
 
@@ -96,4 +96,14 @@ test("Nostr reference links each NIP to its own specification and lists event ki
   for (const [, file, number] of links) assert.equal(file, number);
   const kinds = [...section.matchAll(/<strong>Kinds? ([\d, ]+)<\/strong>/g)].flatMap(m => m[1].split(", ").map(Number));
   assert.deepEqual([...new Set(kinds)].sort((a,b) => a-b), [0,1,5,7,1111,9734,9735,9802,13194,23194,23195,24133,30023,30078,30315]);
+});
+
+test("the Library guide explains server access, independent book speeds and backups", async () => {
+  const guide = await source("docs/index.html");
+  assert.match(await source("index.html"), /href="docs\/#media-servers"/);
+  for (const id of ["connect-server", "server-routes", "find-server", "server-files", "manage-servers", "book-speed"]) {
+    assert.ok(guide.includes('id="' + id + '"'));
+  }
+  assert.match(guide, /Streaming from a server/);
+  assert.match(guide, /server file action order and playback speed for each audiobook/);
 });
