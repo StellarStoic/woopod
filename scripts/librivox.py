@@ -15,14 +15,18 @@ OUTPUT = Path(__file__).resolve().parents[1] / "catalog/librivox.json.gz"
 def compact(book):
     authors = [f"{a.get('first_name') or ''} {a.get('last_name') or ''}".strip()
                for a in book.get("authors") or []]
+    genres = sorted({g["name"] for g in book.get("genres") or [] if g.get("name")})
+    readers = sorted({r["display_name"] for section in book.get("sections") or []
+                      for r in section.get("readers") or [] if r.get("display_name")})
     return [int(book["id"]), book["title"], ", ".join(authors),
-            book.get("language") or "", int(book.get("totaltimesecs") or 0)]
+            book.get("language") or "", int(book.get("totaltimesecs") or 0),
+            ", ".join(genres), ", ".join(readers), book.get("coverart_thumbnail") or ""]
 
 
 def fetch(since):
     offset = 0
     while True:
-        params = dict(format="json", fields="id,title,authors,language,totaltimesecs",
+        params = dict(format="json", fields="id,title,authors,language,totaltimesecs,genres,sections,coverart_thumbnail", extended=1, coverart=1,
                       limit=500, offset=offset, sort_order="asc")
         if since:
             params["since"] = since
@@ -30,7 +34,7 @@ def fetch(since):
                                          headers={"User-Agent": "Woopod catalog (+https://woopod.com)"})
         for attempt in range(3):
             try:
-                with urllib.request.urlopen(request, timeout=100) as response:
+                with urllib.request.urlopen(request, timeout=180) as response:
                     result = json.load(response)
                 break
             except urllib.error.HTTPError as error:
@@ -56,7 +60,7 @@ def build(previous, batch, today, full, minimum=20000):
     seen = set()
     for book in batch:
         row = compact(book)
-        key, title, author, language, duration = row
+        key, title, author, language, duration = row[:5]
         if key <= 0 or not isinstance(title, str) or not title.strip() or not isinstance(language, str) or duration < 0:
             raise ValueError("Invalid book metadata")
         if key in seen and full:
@@ -66,7 +70,7 @@ def build(previous, batch, today, full, minimum=20000):
             rows[key] = row
     if len(rows) < max(minimum, len(old) * 0.95):
         raise ValueError("Incomplete catalog")
-    return dict(since=today, last_full=today if full else previous.get("last_full", 0),
+    return dict(schema=2, since=today, last_full=today if full else previous.get("last_full", 0),
                 books=sorted(rows.values(), reverse=True))
 
 
@@ -78,7 +82,7 @@ def update(force=False):
     month = datetime.datetime.fromtimestamp(today, datetime.timezone.utc).replace(day=1)
     # Bootstrap the existing snapshot with the next monthly rebuild.
     last_full = previous.get("last_full", previous.get("since", 0))
-    full = force or last_full < month.timestamp()
+    full = force or last_full < month.timestamp() or previous.get("schema") != 2
     previous["last_full"] = last_full
     since = 1 if full else max(1, previous["since"] - 86400)
     print("Full rebuild" if full else "Incremental", since, flush=True)
