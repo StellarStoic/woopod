@@ -4,6 +4,12 @@ import librivox as lv
 
 
 class CatalogTests(unittest.TestCase):
+    def test_search_metadata(self):
+        sections = [{"readers": [{"display_name": n}]} for n in ("Zoe", "Ana", "Zoe")]
+        book = dict(id=42, title="Example", sections=sections, genres=[dict(name="Poetry")],
+                    coverart_thumbnail="https://archive.org/example.jpg")
+        self.assertEqual(lv.compact(book)[5:], ["Poetry", "Ana, Zoe", book["coverart_thumbnail"]])
+
     def test_merge_and_reconcile(self):
         old = dict(books=[[i, "old", "", "", 3] for i in range(1, 21)], last_full=1)
         batch = [dict(id=i, title="new", totaltimesecs=42) for i in range(2, 22)]
