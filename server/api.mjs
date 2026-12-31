@@ -25,7 +25,7 @@ import { parseChapters } from "./chapters.mjs";
 // three redirects with each hop revalidated, a byte cap, a timeout, and no entity expansion.
 
 import { matchEpisode, parseFeed, queryUsable, safeFetch, targetRefused } from "./resolver.mjs";
-import { searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, discoverEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
+import { rateLimit, searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, discoverEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
 import { chooseTranscript, parseTranscript } from "./transcript.mjs";
 import { icyEndpoint } from "./icyMetadata.mjs";
 
@@ -335,6 +335,63 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
     };
 }
 
+// Fixed metadata-only search. Never proxy an audio URL, an arbitrary endpoint or upstream errors.
+async function jamendoTracks(request, params, env, fetchImpl = fetch) {
+    const reply = (data, status = 200) => json(data, status, {"cache-control": "no-store"});
+    if (request.method !== "GET") return reply({error: "method"}, 405);
+    if (!originAllowed(request)) return reply({error: "origin"}, 403);
+    const query = (params.get("q") || "").trim();
+    const weekly = params.get("view") === "week";
+    const offset = params.get("offset") ?? "0";
+    if ((weekly ? query !== "" : query.length < 2 || query.length > 120 || /[\x00-\x1f]|:\/\//.test(query))
+        || !/^\d{1,5}$/.test(offset) || Number(offset) > 10000) return reply({error: "invalid_input"}, 400);
+    const clientId = env.JAMENDO_CLIENT_ID?.trim();
+    if (!clientId) return reply({error: "not_configured"}, 503);
+    if (!rateLimit("jamendo:" + (request.headers.get("cf-connecting-ip") || "unknown")).allowed)
+        return reply({error: "rate_limited"}, 429);
+    const url = new URL("https://api.jamendo.com/v3.0/tracks/");
+    const pageSize = 25;
+    url.search = new URLSearchParams({
+        client_id: clientId, format: "json", type: "single albumtrack", limit: String(pageSize),
+        offset, imagesize: "150", ...(weekly ? {order: "popularity_week"} : {search: query})
+    }).toString();
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 9000);
+    try {
+        const response = await fetchImpl(url.href, {redirect:"error", signal:abort.signal});
+        if (!response.ok) return reply({error:"provider"}, response.status === 429 ? 429 : 502);
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let body = "", size = 0;
+        for (;;) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > 512000) {
+                await reader.cancel();
+                return reply({error:"provider"}, 502);
+            }
+            body += decoder.decode(value, {stream:true});
+        }
+        const data = JSON.parse(body + decoder.decode());
+        if (data.headers?.status !== "success" || !Array.isArray(data.results)) return reply({error:"provider"}, 502);
+        const tracks = [];
+        for (const row of data.results.slice(0,pageSize)) {
+            const id = String(row?.id);
+            if (!/^[1-9]\d{0,14}$/.test(id) || !row.name?.trim() || !row.artist_name?.trim()) continue;
+            const image = typeof row.image === "string" && /^https:\/\/(?:usercontent\.jamendo\.com|[a-z0-9-]+\.imgjam\.com)\//i.test(row.image)
+                && !row.image.includes(clientId) ? row.image : "";
+            tracks.push({id, title:row.name.trim(), artist:row.artist_name.trim(),
+                seconds:Math.max(0, Math.floor(Number(row.duration) || 0)), image,
+                url:"https://www.jamendo.com/track/" + id});
+        }
+        const next = Number(offset) + pageSize;
+        return reply({tracks, next:data.results.length >= pageSize && next <= 10000 ? next : null});
+    } catch {
+        return reply({error:"provider"}, 502);
+    } finally { clearTimeout(timer); }
+}
+
 /**
  * Answer `/api/v1/…`, or null when the address is not one of ours.
  *
@@ -342,11 +399,12 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
  */
 export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env = {} } = {}) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/v1/jamendo/tracks") return jamendoTracks(request, url.searchParams, env, fetchImpl);
     if(url.pathname === "/api/v1/admission") return admissionEndpoint(request, env);
 
     // Podcast Index search: a different contract from the page resolvers (it answers an app, not a
     // page), a different cache rule (nothing is retained until the provider's terms are read), and
-    // the only route that needs secrets. It is answered before the page cache is even considered.
+    // a separate credential. It is answered before the page cache is even considered.
     // `episode` is the byguid lookup the clip/shown resolver falls back to on an oversized feed — it is
     // a route of its own, not only an internal call, or the app could not ask for it directly
     if (/^\/api\/v1\/pi\/(?:search|categories|show|episode|discover)\/?$/.test(url.pathname)) {

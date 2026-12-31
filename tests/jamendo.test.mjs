@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handleApi} from "../server/api.mjs";
+const endpoint = "https://woopod.com/api/v1/jamendo/tracks?";
+const env = {JAMENDO_CLIENT_ID: "fixture-id"};
+const call = (q, fetchImpl, init, config=env) => handleApi(new Request(endpoint+q,init), {env:config,fetchImpl});
+const sample = {id:"42", name:"Title", artist_name:"Artist", audio:"private", audiodownload:"private",duration:"120",image:"https://elsewhere.invalid/a"};
+const success = results => Response.json({headers:{status:"success"},results});
+test("Jamendo search only forwards allowlisted parameters and returns credited metadata",async()=>{
+    let target;
+    const r=await call("q=folk%20%26%20rock&client_id=bad&url=bad",async u=>{target=new URL(u);return success([sample,{id:"../"}]);});
+    assert.equal(target.origin+target.pathname,"https://api.jamendo.com/v3.0/tracks/");
+    assert.equal(target.searchParams.get("search"),"folk & rock");
+    assert.equal(target.searchParams.get("client_id"),env.JAMENDO_CLIENT_ID);
+    assert.equal(target.searchParams.has("url"),false);
+    assert.equal(r.headers.get("cache-control"),"no-store");
+    assert.deepEqual(await r.json(),{tracks:[{id:"42",title:"Title",artist:"Artist",seconds:120,image:"",url:"https://www.jamendo.com/track/42"}],next:null});
+});
+test("Jamendo weekly and pagination",async()=>{
+    let target;
+    const response=await call("view=week&offset=25",async u=>{target=new URL(u);return success(Array(25).fill(sample));});
+    assert.equal(target.searchParams.get("order"),"popularity_week");
+    assert.equal((await response.json()).next,50);
+});
+test("Jamendo rejects bad inputs and missing credentials without contacting provider",async()=>{
+    let calls=0;
+    for(const [q,init,status,config] of [["",{},400],["q=https://example.com",{},400],["q=pop&offset=-1",{},400],["q=pop",{method:"POST"},405],["q=pop",{headers:{origin:"https://example.com"}},403],["q=pop",{},503,{}]]) {
+        assert.equal((await call(q,()=>calls++,init,config)).status,status);
+    }
+    assert.equal(calls,0);
+});
+test("Jamendo suppresses provider and transport diagnostics",async()=>{
+    for (const fn of [()=>Response.json({headers:{status:"failed",error_message:"fixture-id"}}),()=>{throw Error("fixture-id");},()=>new Response("x".repeat(512001))]) {
+        const r=await call("q=pop",fn);
+        assert.equal(r.status,502);
+        assert.doesNotMatch(await r.text(),/fixture-id/);
+    }
+});
