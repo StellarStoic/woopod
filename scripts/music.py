@@ -35,7 +35,13 @@ def album(url,data):
     if text(ch,'{*}medium').lower()!='music': return []
     def cover(e):
         return next((i.get('href') for i in e.findall('{*}image') if i.get('href')), '')
-    genres=list(dict.fromkeys(i.get('text') for i in ch.iter() if i.tag.endswith('}category') and i.get('text') not in ('Music','null','',None)))[:10]
+    labels={}
+    for tag in ch.iter():
+        if tag.tag.rsplit('}',1)[-1].lower() not in ('category','genre'): continue
+        label=' '.join((tag.get('text') or tag.text or '').split())
+        if 0 < len(label) <= 96 and label.casefold() not in ('music','null'):
+            labels.setdefault(label.casefold(),label)
+    genres=list(labels.values())
     tracks=[]
     for e in ch.findall('item'):
         audio=e.find('enclosure')
