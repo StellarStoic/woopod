@@ -25,7 +25,7 @@ import { parseChapters } from "./chapters.mjs";
 // three redirects with each hop revalidated, a byte cap, a timeout, and no entity expansion.
 
 import { matchEpisode, parseFeed, queryUsable, safeFetch, targetRefused } from "./resolver.mjs";
-import { rateLimit, searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, discoverEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
+import { searchEndpoint, categoryEndpoint, guidEndpoint, episodeByGuidEndpoint, discoverEndpoint, feedIdByUrl, PI_TIMEOUT_MS } from "./podcastindex.mjs";
 import { chooseTranscript, parseTranscript } from "./transcript.mjs";
 import { icyEndpoint } from "./icyMetadata.mjs";
 
@@ -335,140 +335,6 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
     };
 }
 
-// Jamendo may omit the slash before the query. URL.href adds it for Android's image filter.
-function jamendoArtwork(raw, clientId) {
-    if (typeof raw !== "string" || !raw || raw.includes(clientId)) return "";
-    try {
-        const url = new URL(raw);
-        if (url.protocol !== "https:" || url.port || url.username || url.password ||
-            !/^(?:usercontent\.jamendo\.com|[a-z0-9-]+\.imgjam\.com)$/.test(url.hostname)) return "";
-        for (const [key, value] of url.searchParams) {
-            if (/^client_(id|secret)$/i.test(key) || value.includes(clientId)) return "";
-        }
-        return url.href;
-    } catch { return ""; }
-}
-
-function jamendoLicense(raw) {
-    if (typeof raw !== "string") return null;
-    try {
-        const url = new URL(raw);
-        if (!/^https?:$/.test(url.protocol) || url.host !== "creativecommons.org" ||
-            url.username || url.password ||
-            !/^\/(?:licenses\/by(?:-nc)?(?:-sa|-nd)?|publicdomain\/zero)\/[1-4]\.0\/(?:[a-z]{2}\/)?$/.test(url.pathname)) return null;
-        return "https://creativecommons.org" + url.pathname;
-    } catch { return null; }
-}
-
-function jamendoDetails(row) {
-    const details = {};
-    if (/^[1-9]\d{0,14}$/.test(String(row.artist_id))) details.artistId = String(row.artist_id);
-    if (typeof row.album_name === "string" && row.album_name.trim()) details.album = row.album_name.trim().slice(0,300);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(row.releasedate)) details.released = row.releasedate;
-    const listed = Array.isArray(row.licenses) ? row.licenses : Object.values(row.licenses || {});
-    const licenses = [...new Set([row.license_ccurl, ...listed.map(l => typeof l === "string" ? l : l?.license_ccurl)]
-        .map(jamendoLicense).filter(Boolean))];
-    if (licenses.length) details.licenses = licenses;
-    return details;
-}
-
-function jamendoWebsite(raw, clientId) {
-    if (typeof raw !== "string" || raw.includes(clientId)) return "";
-    try {
-        const url = new URL(raw);
-        if (url.protocol !== "https:" || url.port || url.username || url.password ||
-            !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(url.hostname) || /\.(local|internal|localhost|onion)$/.test(url.hostname)) return "";
-        for (const [k,v] of url.searchParams) if (/^client_(id|secret)$/i.test(k) || v.includes(clientId)) return "";
-        return url.href;
-    } catch { return ""; }
-}
-
-// Forward only a provider-supplied licensed stream for this track. Never request media here.
-function jamendoPlayback(row, id, clientId) {
-    if (typeof row.audio !== "string" || !row.audio || row.audio.includes(clientId)) return {};
-    try {
-        const license = jamendoLicense(row.license_ccurl);
-        if (!license) return {};
-        const url = new URL(row.audio);
-        if (!/^[a-z0-9-]+\.storage\.jamendo\.com$/.test(url.hostname) ||
-            url.protocol !== "https:" || url.port || url.username || url.password || url.hash ||
-            url.pathname !== "/" || url.searchParams.getAll("trackid").join(",") !== id ||
-            !["mp31","mp32"].includes(url.searchParams.get("format"))) return {};
-        for (const [key,value] of url.searchParams) {
-            if (!["trackid","format","from"].includes(key) || value.includes(clientId)) return {};
-        }
-        return {stream:url.href, license};
-    } catch { return {}; }
-}
-
-// Fixed search only. Never proxy media, arbitrary endpoints or upstream errors.
-async function jamendoTracks(request, params, env, fetchImpl = fetch, artist = false) {
-    const reply = (data, status = 200) => json(data, status, {"cache-control": "no-store"});
-    if (request.method !== "GET") return reply({error: "method"}, 405);
-    if (!originAllowed(request)) return reply({error: "origin"}, 403);
-    const query = (params.get("q") || "").trim();
-    const weekly = params.get("view") === "week";
-    const offset = params.get("offset") ?? "0";
-    const id = params.get("id") || "";
-    const ids = params.has("ids") ? params.get("ids").split(",") : null;
-    if (ids && (artist || params.has("q") || params.has("view") || offset !== "0" ||
-        params.getAll("ids").length !== 1 || ids.length > 25 ||
-        !ids.every(value => /^[1-9]\d{0,14}$/.test(value)))) return reply({error:"invalid_ids"},400);
-    if (artist && !/^[1-9]\d{0,14}$/.test(id)) return reply({error:"invalid_id"},400);
-    if (!artist && !ids && ((weekly ? query !== "" : query.length < 2 || query.length > 120 || /[\x00-\x1f]|:\/\//.test(query))
-        || !/^\d{1,5}$/.test(offset) || Number(offset) > 10000)) return reply({error: "invalid_input"}, 400);
-    const clientId = env.JAMENDO_CLIENT_ID?.trim();
-    if (!clientId) return reply({error: "not_configured"}, 503);
-    if (!rateLimit("jamendo:" + (request.headers.get("cf-connecting-ip") || "unknown")).allowed)
-        return reply({error: "rate_limited"}, 429);
-    const url = new URL(artist ? "https://api.jamendo.com/v3.0/artists/" : "https://api.jamendo.com/v3.0/tracks/");
-    const pageSize = 25;
-    url.search = new URLSearchParams(artist ? {client_id:clientId, format:"json", id, limit:"1"} : {
-        client_id: clientId, format: "json", include:"licenses", type: "single albumtrack", audioformat:"mp32", limit: String(pageSize),
-        offset, imagesize: "150", ...(ids ? {id:ids.join(" ")} : weekly ? {order: "popularity_week"} : {search: query})
-    }).toString();
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 9000);
-    try {
-        const response = await fetchImpl(url.href, {redirect:"error", signal:abort.signal});
-        if (!response.ok) return reply({error:"provider"}, response.status === 429 ? 429 : 502);
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let body = "", size = 0;
-        for (;;) {
-            const {done, value} = await reader.read();
-            if (done) break;
-            size += value.byteLength;
-            if (size > 512000) {
-                await reader.cancel();
-                return reply({error:"provider"}, 502);
-            }
-            body += decoder.decode(value, {stream:true});
-        }
-        const data = JSON.parse(body + decoder.decode());
-        if (data.headers?.status !== "success" || !Array.isArray(data.results)) return reply({error:"provider"}, 502);
-        if (artist) {
-            const row = data.results.find(item => String(item?.id) === id);
-            if (!row) return reply({error:"not_found"},404);
-            return reply({id, website:jamendoWebsite(row.website, clientId)});
-        }
-        const tracks = [];
-        for (const row of data.results.slice(0,pageSize)) {
-            const id = String(row?.id);
-            if (!/^[1-9]\d{0,14}$/.test(id) || !row.name?.trim() || !row.artist_name?.trim()) continue;
-            if (ids && !ids.includes(id)) continue;
-            const image = jamendoArtwork(row.image, clientId) || jamendoArtwork(row.album_image, clientId);
-            tracks.push({id, ...jamendoDetails(row), ...jamendoPlayback(row, id, clientId), title:row.name.trim(), artist:row.artist_name.trim(),
-                seconds:Math.max(0, Math.floor(Number(row.duration) || 0)), image,
-                url:"https://www.jamendo.com/track/" + id});
-        }
-        const next = Number(offset) + pageSize;
-        return reply({tracks, next:!ids && data.results.length >= pageSize && next <= 10000 ? next : null});
-    } catch {
-        return reply({error:"provider"}, 502);
-    } finally { clearTimeout(timer); }
-}
-
 /**
  * Answer `/api/v1/…`, or null when the address is not one of ours.
  *
@@ -476,8 +342,6 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch, artist = f
  */
 export async function handleApi(request, { fetchImpl, transcriptFetchImpl, env = {} } = {}) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/v1/jamendo/artist") return jamendoTracks(request, url.searchParams, env, fetchImpl, true);
-    if (url.pathname === "/api/v1/jamendo/tracks") return jamendoTracks(request, url.searchParams, env, fetchImpl);
     if(url.pathname === "/api/v1/admission") return admissionEndpoint(request, env);
 
     // Podcast Index search: a different contract from the page resolvers (it answers an app, not a

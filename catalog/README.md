@@ -5,3 +5,7 @@
 The [LibriVox API](https://librivox.org/api/info) supplies metadata only. Rows contain ID, title, author, language duration in seconds, genres, narrators and cover thumbnail URL. Android checks the compressed index on title or author searches when its local cache is older than a day. Chapters and previews still come from the provider.
 
 Run `python3 scripts/librivox.py` locally for incremental updates or add `--full` for reconciliation. The script waits five seconds between 500-record pages and validates the replacement before writing. GitHub Actions commits only the index, requests a Pages build and checks the live file. If publishing fails after a commit, rerun the workflow. Check Actions after extended repository inactivity because GitHub may disable schedules.
+
+## Podcasting 2.0 Music
+
+The daily music.yml workflow rotates through 240 candidate feeds from Podcast Index's valueEnabledFeeds.csv. Only HTTPS Wavlake and RSS Blue music feeds are currently indexed. The catalogue grows incrementally. The cursor advances through the feed list and unavailable feeds retain their last valid metadata. The public v4vmusic.json order applies only to matching tracks. No audio, lyrics or payment addresses are mirrored. The app reads payment details from publisher RSS at review time.
