@@ -63,3 +63,28 @@ test("Jamendo passes a licensed provider stream, never the download field", asyn
     assert.equal(tracks[0].license, "https://creativecommons.org/licenses/by-sa/3.0/");
     assert.ok(tracks.slice(1).every(row=>!row.stream && !row.license));
 });
+test("Jamendo preserves distinct CC licenses even on link-only results",async()=>{
+    const cc="https://creativecommons.org/licenses/by/4.0/";
+    const row={...sample, artist_id:"721", album_name:"First", releasedate:"2025-06-11",license_ccurl:cc,
+        licenses:[cc,"http://creativecommons.org/licenses/by-sa/3.0/","https://example.org/",{commercial:true}]};
+    const r=await call("q=folk",()=>success([row]));
+    const [t]=(await r.json()).tracks;
+    assert.deepEqual(t.licenses,[cc,"https://creativecommons.org/licenses/by-sa/3.0/"]);
+    assert.equal(t.artistId,"721");
+    assert.equal(t.album,"First");
+    assert.equal(t.released,"2025-06-11");
+    assert.equal(t.stream,undefined);
+});
+test("Jamendo artist lookup uses only the requested ID and returns a safe public website",async()=>{
+    const artist=(id, website)=>handleApi(new Request(endpoint.replace("tracks?", "artist?id=")+id),{env,fetchImpl:async url=>{
+        const target=new URL(url);
+        assert.equal(target.pathname,"/v3.0/artists/");
+        assert.equal(target.searchParams.get("id"),id);
+        return success([{id:"721",website}]);
+    }});
+    assert.equal((await artist("0","")).status,400);
+    assert.equal((await artist("17","")).status,404);
+    assert.deepEqual(await (await artist("721","https://ko-fi.com/example")).json(),{id:"721",website:"https://ko-fi.com/example"});
+    for(const url of ["https://127.0.0.1/","http://example.org","https://user@example.com","javascript:void(0)","https://example.com/?client_id=bad"])
+        assert.equal((await (await artist("721",url)).json()).website,"");
+});

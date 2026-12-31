@@ -31,3 +31,17 @@ done
 GET accepts a search term of 2–120 characters or view=week. Offset defaults to 0 and is bounded to 10000. Each page contains up to 25 tracks with id, title, artist, image, seconds and canonical url. Rows eligible for in-app listening also carry stream and license. These are the provider's HTTPS streaming URL for the same track and its Creative Commons license link. They are omitted if either fails validation. Never substitute the download field, synthesize a CDN link, or return the upstream pagination URL. The next offset is null on the last page. Artist and provider attribution stay visible. Do not cache responses.
 
 Missing configuration returns 503, rejected or malformed upstream responses return 502 and throttling returns 429. No upstream diagnostics are forwarded. The Worker uses the [Jamendo tracks API](https://developer.jamendo.com/v3.0/tracks) for singles and album tracks.
+
+## Track details and artist lookup
+
+Deploy the updated server/api.mjs in the same Worker with the same bindings and compatibility flags. Both endpoints remain under the existing /api/* route. Run the tests and playback eligibility checks above before reporting success.
+
+- Tracks now request the provider’s licenses expansion and expose artistId, album, released and a deduplicated licenses array when available. Preserve stream and license for older clients. Verify tracks still return both on jazz and weekly requests.
+- GET /api/v1/jamendo/artist?id=… requests one [artist](https://developer.jamendo.com/v3.0/artists) by numeric ID. It returns id and website. A blank website is valid. The Worker never visits artist websites. No new credentials are required.
+- Check that the artist route returns the matching ID for an artist from live search, rejects invalid IDs with 400 and handles a missing artist with 404. Report counts and statuses only. Do not fetch music, print credentials or log upstream URLs.
+
+```sh
+base=https://woopod.com/api/v1/jamendo
+artist=$(curl -fsS -A 'Woopod/1.2 (+https://woopod.com)' "$base/tracks?q=jazz" | jq -er '[.tracks[].artistId | select(. != null)][0]')
+curl -fsS -A 'Woopod/1.2 (+https://woopod.com)' "$base/artist?id=$artist" | jq -e --arg id "$artist" '.id == $id and (.website | type == "string")'
+```
