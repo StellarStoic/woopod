@@ -335,6 +335,20 @@ async function episodeByGuid(searchParams, requestedFeed, { env, fetchImpl }) {
     };
 }
 
+// Jamendo may omit the slash before the query. URL.href adds it for Android's image filter.
+function jamendoArtwork(raw, clientId) {
+    if (typeof raw !== "string" || !raw || raw.includes(clientId)) return "";
+    try {
+        const url = new URL(raw);
+        if (url.protocol !== "https:" || url.port || url.username || url.password ||
+            !/^(?:usercontent\.jamendo\.com|[a-z0-9-]+\.imgjam\.com)$/.test(url.hostname)) return "";
+        for (const [key, value] of url.searchParams) {
+            if (/^client_(id|secret)$/i.test(key) || value.includes(clientId)) return "";
+        }
+        return url.href;
+    } catch { return ""; }
+}
+
 // Fixed metadata-only search. Never proxy an audio URL, an arbitrary endpoint or upstream errors.
 async function jamendoTracks(request, params, env, fetchImpl = fetch) {
     const reply = (data, status = 200) => json(data, status, {"cache-control": "no-store"});
@@ -379,8 +393,7 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch) {
         for (const row of data.results.slice(0,pageSize)) {
             const id = String(row?.id);
             if (!/^[1-9]\d{0,14}$/.test(id) || !row.name?.trim() || !row.artist_name?.trim()) continue;
-            const image = typeof row.image === "string" && /^https:\/\/(?:usercontent\.jamendo\.com|[a-z0-9-]+\.imgjam\.com)\//i.test(row.image)
-                && !row.image.includes(clientId) ? row.image : "";
+            const image = jamendoArtwork(row.image, clientId) || jamendoArtwork(row.album_image, clientId);
             tracks.push({id, title:row.name.trim(), artist:row.artist_name.trim(),
                 seconds:Math.max(0, Math.floor(Number(row.duration) || 0)), image,
                 url:"https://www.jamendo.com/track/" + id});

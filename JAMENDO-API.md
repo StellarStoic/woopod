@@ -2,17 +2,19 @@
 
 The Android app sends metadata requests to the existing Cloudflare Worker on woopod.com. This integration is separate from the LibriVox catalog. No GitHub Actions job, VPS service, audio proxy or offline archive is needed.
 
+The metadata route went live on 2026-12-31 from commit `4e41b87`. Track pages open on Jamendo.
+
 ## Deployment for Glavca
 
 1. Fetch main in StellarStoic/woopod and confirm server/api.mjs contains jamendoTracks. Run `node --test tests/*.test.mjs` and `node tests/jamendo.test.mjs`.
 2. Confirm the operator has configured **JAMENDO_CLIENT_ID** as an encrypted secret on **woopod-share**. Only the registered application’s client ID is needed. Never print its value, log upstream URLs, commit credentials or request a client secret. The public sample ID is suspended.
-3. Rebuild from server/route.mjs using the existing woopod_bundle_worker.py deployment recipe. Preserve per-request bindings, existing secrets and routes. The existing woopod.com/api/* route covers the new endpoint. No DNS changes. Check that the bundle resolves rateLimit from server/podcastindex.mjs.
+3. Rebuild from server/route.mjs using the existing woopod_bundle_worker.py deployment recipe. Keep `fetch_redirect_error` in the upload metadata’s `compatibility_flags` array alongside existing flags. With `compatibility_date` set to `2024-11-01`, omitting it makes `redirect: "error"` throw before contacting Jamendo and the endpoint returns 502. See [Cloudflare compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/). Preserve per-request bindings, existing secrets and routes. The existing woopod.com/api/* route covers the new endpoint. No DNS changes. Check that the bundle resolves rateLimit from server/podcastindex.mjs.
 4. After the operator confirms the application’s [API terms](https://devportal.jamendo.com/api_terms_of_use), deploy and verify both requests below. Test the metadata only. Do not fetch any audio.
-5. Check GET with an empty query returns 400 and POST returns 405. Confirm the existing Podcast Index and LibriVox endpoints still work. Report the deployed revision, statuses, result counts and one track page URL. Do not include credentials. If necessary roll back to the prior Worker version.
+5. Check GET with an empty query returns 400 and POST returns 405. Confirm the existing Podcast Index and LibriVox endpoints still work. Verify that the jazz and weekly samples include artwork when provided, including album_image as a fallback. Report the deployed revision, statuses, result counts, artwork counts and one track page URL. Never return or log provider pagination links, which include the client ID. Do not include credentials. If necessary roll back to the prior Worker version.
 
 ```sh
-curl -fsS 'https://woopod.com/api/v1/jamendo/tracks?q=jazz&offset=0' | jq -e '(.tracks | length) > 0 and (.tracks[0].url | startswith("https://www.jamendo.com/track/"))'
-curl -fsS 'https://woopod.com/api/v1/jamendo/tracks?view=week&offset=0' | jq -e '(.tracks | length) > 0'
+curl -fsS -A 'Woopod/1.2 (+https://woopod.com)' -H 'Accept: application/json' 'https://woopod.com/api/v1/jamendo/tracks?q=jazz&offset=0' | jq -e '(.tracks | length) > 0 and (.tracks[0].url | startswith("https://www.jamendo.com/track/"))'
+curl -fsS -A 'Woopod/1.2 (+https://woopod.com)' -H 'Accept: application/json' 'https://woopod.com/api/v1/jamendo/tracks?view=week&offset=0' | jq -e '(.tracks | length) > 0'
 ```
 
 ## Contract

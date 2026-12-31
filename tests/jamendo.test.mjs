@@ -36,3 +36,15 @@ test("Jamendo suppresses provider and transport diagnostics",async()=>{
         assert.doesNotMatch(await r.text(),/fixture-id/);
     }
 });
+test("Jamendo normalizes cover URLs, falls back to album art and rejects unsafe artwork",async()=>{
+    const cover="https://usercontent.jamendo.com?type=album&id=42&width=150";
+    const canonical=cover.replace("com?","com/?");
+    const rows=[{...sample,image:cover},{...sample,album_image:cover},
+        {...sample,image:"https://cdn.imgjam.com/cover.jpg"},
+        ...["https://usercontent.jamendo.com.evil.test/a","https://user@usercontent.jamendo.com/a",
+            "https://usercontent.jamendo.com:8080/a",cover+"&client_id=anything",cover+"&test=fixture-id",
+            "http://usercontent.jamendo.com/a","bad"].map(image=>({...sample,image}))];
+    const r=await call("q=folk",()=>success(rows));
+    assert.deepEqual((await r.json()).tracks.map(t=>t.image),
+        [canonical,canonical,"https://cdn.imgjam.com/cover.jpg","","","","","","",""]);
+});
