@@ -8,6 +8,11 @@ from email.utils import parsedate_to_datetime
 
 OUT = Path('catalog/music.json.gz')
 HOSTS = {'wavlake.com','feeds.rssblue.com','player.wavlake.com'}
+INDEPENDENT = {
+    'www.doerfelverse.com', 'doerfelverse.com', 'mmmusic.show',
+    'music.behindthesch3m3s.com', 'music.jimmyv4v.com',
+    'feed.falsefinish.club', 'annipowellmusic.com', 'www.leuenbergmusic.com',
+}
 class Direct(http.HTTPRedirectHandler):
     def redirect_request(self,*args): return None
 
@@ -19,7 +24,12 @@ def read(url, limit=2000000):
         return data
 
 def allowed(url):
-    u=urlsplit(url)
+    try: u=urlsplit(url)
+    except ValueError: return False
+    if u.netloc in INDEPENDENT:
+        return (url.startswith('https://') and len(url)<=1024 and not u.query and not u.fragment
+                and all(part not in ('','.','..') for part in u.path[1:].split('/'))
+                and bool(re.fullmatch(r"/(?:[a-zA-Z0-9_.,'()/-]|%20)+[.]xml",u.path,re.I)))
     return u.scheme=='https' and u.netloc in HOSTS and not u.query and not u.fragment and re.fullmatch(
         r'/[a-zA-Z0-9_-]+' if u.netloc=='feeds.rssblue.com' else r'/feed/[a-f0-9-]{36}',u.path)
 
@@ -34,7 +44,7 @@ def album(url,data):
     ch=xml(data)
     if text(ch,'{*}medium').lower()!='music': return []
     def cover(e):
-        return next((i.get('href') for i in e.findall('{*}image') if i.get('href')), '')
+        return next((i.get('href').replace(' ','%20') for i in e.findall('{*}image') if i.get('href')), '')
     labels={}
     for tag in ch.iter():
         if tag.tag.rsplit('}',1)[-1].lower() not in ('category','genre'): continue
@@ -54,7 +64,7 @@ def album(url,data):
         try: date=int(parsedate_to_datetime(text(e,'pubDate')).timestamp())
         except Exception: date=0
         tracks.append(dict(guid=guid,title=text(e,'title'),artist=text(e,'{*}author') or text(ch,'{*}author'),
-            image=cover(e) or cover(ch),audio=audio.get('url'),seconds=min(seconds,86400),date=date))
+            image=cover(e) or cover(ch),audio=audio.get('url').replace(' ','%20'),seconds=min(seconds,86400),date=date))
     return dict(feed=url,album=text(ch,'title'),pg=text(ch,'{*}guid'),genres=genres,tracks=tracks) if tracks else []
 
 def chart(data):
@@ -64,17 +74,29 @@ def chart(data):
             if isinstance(row.get(k),str) and row[k]: result.setdefault(row[k],i)
     return result
 
-def refresh(count):
-    feeds=set()
-    for line in read('https://public.podcastindex.org/valueEnabledFeeds.csv',40000000).decode().splitlines():
+def directory(data):
+    for line in data.decode().splitlines():
         fields=line.split('|',3)
-        if len(fields)>2 and allowed(fields[2]): feeds.add(fields[2])
+        if len(fields)>2:
+            url=fields[2].replace(' ','%20')
+            if allowed(url): yield url
+
+def rotate(feeds, cursor, count):
+    if not feeds: return [], 0
+    ordered=sorted(feeds,key=lambda u:hashlib.sha256(u.encode()).digest())
+    start=cursor%len(ordered)
+    selected=(ordered[start:]+ordered[:start])[:count]
+    return selected,(start+len(selected))%len(ordered)
+
+def refresh(count):
+    feeds=set(directory(read('https://public.podcastindex.org/valueEnabledFeeds.csv',40000000)))
     if len(feeds)<100: raise ValueError('Incomplete directory')
     old=json.loads(gzip.decompress(OUT.read_bytes())) if OUT.exists() else {}
     albums={a['feed']:a for a in old.get('albums',[]) if a['feed'] in feeds}
-    ordered=sorted(feeds,key=lambda u:hashlib.sha256(u.encode()).digest())
-    start=old.get('cursor',0)%len(ordered)
-    selected=(ordered+ordered)[start:start+count]
+    independent={url for url in feeds if urlsplit(url).netloc in INDEPENDENT}
+    extra,independent_cursor=rotate(independent,old.get('independentCursor',0),count//5)
+    regular,cursor=rotate(feeds-independent,old.get('cursor',0),count-len(extra))
+    selected=extra+regular
     hits=0
     for url in selected:
         time.sleep(1)
@@ -87,7 +109,7 @@ def refresh(count):
     except Exception: ranks={}
     for a in albums.values():
         for t in a['tracks']: t['rank']=ranks.get(t['guid'],ranks.get(t['audio'],0))
-    data=dict(cursor=(start+len(selected))%len(feeds),albums=list(albums.values()))
+    data=dict(cursor=cursor,independentCursor=independent_cursor,albums=list(albums.values()))
     raw=json.dumps(data,ensure_ascii=False,separators=(',',':')).encode()
     if len(raw)>32000000: raise ValueError('Split index before publishing')
     print(len(albums),'albums',sum(len(a['tracks']) for a in albums.values()),'tracks',len(raw),'bytes')

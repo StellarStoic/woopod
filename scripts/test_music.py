@@ -15,3 +15,19 @@ class TestMusic(unittest.TestCase):
     def test_rank(self):
         self.assertEqual(music.chart('{"items":[]}'),{})
         self.assertEqual(music.chart('{"items":[{"itemGuid":"abc"},{"guid":"test"}]}'),{'abc':1,'test':2})
+    def test_independent_publishers(self):
+        for host in music.INDEPENDENT:
+            url=f'https://{host}/Some Album/feed.xml'
+            self.assertEqual(list(music.directory(f'1|host|{url}|value'.encode())),[url.replace(' ','%20')])
+        for url in ['https://mmmusic.show/../a.xml','https://mmmusic.show/a.xml?token=x',
+                    'https://mmmusic.show.evil.test/a.xml','https://user@mmmusic.show/a.xml',
+                    'https://mmmusic.show/a.mp3','http://mmmusic.show/a.xml']:
+            self.assertFalse(music.allowed(url))
+    def test_rotation(self):
+        feeds={'a','b','c'}
+        first,cursor=music.rotate(feeds,0,2)
+        second,cursor=music.rotate(feeds,cursor,2)
+        self.assertEqual(set(first+second),feeds)
+        self.assertEqual(second[-1],first[0])
+        self.assertEqual(len(music.rotate(feeds,0,48)[0]),3)
+        self.assertEqual(music.rotate(set(),1,1),([],0))
