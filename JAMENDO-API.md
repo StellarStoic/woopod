@@ -45,3 +45,7 @@ base=https://woopod.com/api/v1/jamendo
 artist=$(curl -fsS -A 'Woopod/1.2 (+https://woopod.com)' "$base/tracks?q=jazz" | jq -er '[.tracks[].artistId | select(. != null)][0]')
 curl -fsS -A 'Woopod/1.2 (+https://woopod.com)' "$base/artist?id=$artist" | jq -e --arg id "$artist" '.id == $id and (.website | type == "string")'
 ```
+
+## Music favourites
+
+Deploy server/api.mjs with the existing Worker settings. Verify GET /api/v1/jamendo/tracks?ids=425154,1593988 returns 200 with only requested tracks and next set to null. The app batches up to 25 numeric IDs per request and handles missing tracks. No new secrets or routes are needed.

@@ -88,3 +88,17 @@ test("Jamendo artist lookup uses only the requested ID and returns a safe public
     for(const url of ["https://127.0.0.1/","http://example.org","https://user@example.com","javascript:void(0)","https://example.com/?client_id=bad"])
         assert.equal((await (await artist("721",url)).json()).website,"");
 });
+test("Jamendo favourite IDs are bounded and unrelated results are discarded", async () => {
+    const response = await call("ids=42,51", async u => {
+        const params = new URL(u).searchParams;
+        assert.equal(params.get("id"), "42 51");
+        assert.equal(params.has("search"), false);
+        return success([sample,{...sample,id:"34"}]);
+    });
+    const data = await response.json();
+    assert.deepEqual(data.tracks.map(t=>t.id),["42"]);
+    assert.equal(data.next,null);
+    for(const q of ["ids=", "ids=1&ids=2", "ids=2&q=pop", "ids=3&offset=2", "ids=4&view=week", "ids=x", "ids="+Array(26).fill("1").join(",")]) {
+        assert.equal((await call(q,()=>assert.fail())).status,400);
+    }
+});

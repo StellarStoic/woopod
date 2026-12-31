@@ -410,8 +410,12 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch, artist = f
     const weekly = params.get("view") === "week";
     const offset = params.get("offset") ?? "0";
     const id = params.get("id") || "";
+    const ids = params.has("ids") ? params.get("ids").split(",") : null;
+    if (ids && (artist || params.has("q") || params.has("view") || offset !== "0" ||
+        params.getAll("ids").length !== 1 || ids.length > 25 ||
+        !ids.every(value => /^[1-9]\d{0,14}$/.test(value)))) return reply({error:"invalid_ids"},400);
     if (artist && !/^[1-9]\d{0,14}$/.test(id)) return reply({error:"invalid_id"},400);
-    if (!artist && ((weekly ? query !== "" : query.length < 2 || query.length > 120 || /[\x00-\x1f]|:\/\//.test(query))
+    if (!artist && !ids && ((weekly ? query !== "" : query.length < 2 || query.length > 120 || /[\x00-\x1f]|:\/\//.test(query))
         || !/^\d{1,5}$/.test(offset) || Number(offset) > 10000)) return reply({error: "invalid_input"}, 400);
     const clientId = env.JAMENDO_CLIENT_ID?.trim();
     if (!clientId) return reply({error: "not_configured"}, 503);
@@ -421,7 +425,7 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch, artist = f
     const pageSize = 25;
     url.search = new URLSearchParams(artist ? {client_id:clientId, format:"json", id, limit:"1"} : {
         client_id: clientId, format: "json", include:"licenses", type: "single albumtrack", audioformat:"mp32", limit: String(pageSize),
-        offset, imagesize: "150", ...(weekly ? {order: "popularity_week"} : {search: query})
+        offset, imagesize: "150", ...(ids ? {id:ids.join(" ")} : weekly ? {order: "popularity_week"} : {search: query})
     }).toString();
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 9000);
@@ -452,13 +456,14 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch, artist = f
         for (const row of data.results.slice(0,pageSize)) {
             const id = String(row?.id);
             if (!/^[1-9]\d{0,14}$/.test(id) || !row.name?.trim() || !row.artist_name?.trim()) continue;
+            if (ids && !ids.includes(id)) continue;
             const image = jamendoArtwork(row.image, clientId) || jamendoArtwork(row.album_image, clientId);
             tracks.push({id, ...jamendoDetails(row), ...jamendoPlayback(row, id, clientId), title:row.name.trim(), artist:row.artist_name.trim(),
                 seconds:Math.max(0, Math.floor(Number(row.duration) || 0)), image,
                 url:"https://www.jamendo.com/track/" + id});
         }
         const next = Number(offset) + pageSize;
-        return reply({tracks, next:data.results.length >= pageSize && next <= 10000 ? next : null});
+        return reply({tracks, next:!ids && data.results.length >= pageSize && next <= 10000 ? next : null});
     } catch {
         return reply({error:"provider"}, 502);
     } finally { clearTimeout(timer); }
