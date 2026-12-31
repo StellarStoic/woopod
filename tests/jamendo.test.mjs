@@ -48,3 +48,18 @@ test("Jamendo normalizes cover URLs, falls back to album art and rejects unsafe 
     assert.deepEqual((await r.json()).tracks.map(t=>t.image),
         [canonical,canonical,"https://cdn.imgjam.com/cover.jpg","","","","","","",""]);
 });
+test("Jamendo passes a licensed provider stream, never the download field", async () => {
+    const track={...sample,license_ccurl:"http://creativecommons.org/licenses/by-sa/3.0/",
+        audio:"https://prod-1.storage.jamendo.com/?trackid=42&format=mp32&from=app-devsite"};
+    const rows=[track,{...track,license_ccurl:null}, {...track, audio:"", audiodownload:track.audio},
+        ...["https://example.test/",track.audio.replace("42","43"),track.audio.replace("https:","http:"),
+            track.audio+"&client_id=bad",track.audio+"&trackid=43",track.audio.replace("app-devsite","fixture-id")
+        ].map(audio=>({...track,audio}))];
+    let calls=0;
+    const r=await call("q=folk",async u=>{calls++;return success(rows);});
+    const {tracks}=await r.json();
+    assert.equal(calls,1);
+    assert.equal(tracks[0].stream, track.audio);
+    assert.equal(tracks[0].license, "https://creativecommons.org/licenses/by-sa/3.0/");
+    assert.ok(tracks.slice(1).every(row=>!row.stream && !row.license));
+});

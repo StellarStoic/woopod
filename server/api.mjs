@@ -349,7 +349,26 @@ function jamendoArtwork(raw, clientId) {
     } catch { return ""; }
 }
 
-// Fixed metadata-only search. Never proxy an audio URL, an arbitrary endpoint or upstream errors.
+// Forward only a provider-supplied licensed stream for this track. Never request media here.
+function jamendoPlayback(row, id, clientId) {
+    if (typeof row.audio !== "string" || !row.audio || row.audio.includes(clientId)) return {};
+    try {
+        const license = new URL(row.license_ccurl);
+        if (!/^https?:$/.test(license.protocol) || license.host !== "creativecommons.org" ||
+            !/^\/(?:licenses\/by(?:-nc)?(?:-sa|-nd)?|publicdomain\/zero)\/[1-4]\.0\/(?:[a-z]{2}\/)?$/.test(license.pathname)) return {};
+        const url = new URL(row.audio);
+        if (!/^[a-z0-9-]+\.storage\.jamendo\.com$/.test(url.hostname) ||
+            url.protocol !== "https:" || url.port || url.username || url.password || url.hash ||
+            url.pathname !== "/" || url.searchParams.getAll("trackid").join(",") !== id ||
+            !["mp31","mp32"].includes(url.searchParams.get("format"))) return {};
+        for (const [key,value] of url.searchParams) {
+            if (!["trackid","format","from"].includes(key) || value.includes(clientId)) return {};
+        }
+        return {stream:url.href, license:"https://creativecommons.org" + license.pathname};
+    } catch { return {}; }
+}
+
+// Fixed search only. Never proxy media, arbitrary endpoints or upstream errors.
 async function jamendoTracks(request, params, env, fetchImpl = fetch) {
     const reply = (data, status = 200) => json(data, status, {"cache-control": "no-store"});
     if (request.method !== "GET") return reply({error: "method"}, 405);
@@ -366,7 +385,7 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch) {
     const url = new URL("https://api.jamendo.com/v3.0/tracks/");
     const pageSize = 25;
     url.search = new URLSearchParams({
-        client_id: clientId, format: "json", type: "single albumtrack", limit: String(pageSize),
+        client_id: clientId, format: "json", type: "single albumtrack", audioformat:"mp32", limit: String(pageSize),
         offset, imagesize: "150", ...(weekly ? {order: "popularity_week"} : {search: query})
     }).toString();
     const abort = new AbortController();
@@ -394,7 +413,7 @@ async function jamendoTracks(request, params, env, fetchImpl = fetch) {
             const id = String(row?.id);
             if (!/^[1-9]\d{0,14}$/.test(id) || !row.name?.trim() || !row.artist_name?.trim()) continue;
             const image = jamendoArtwork(row.image, clientId) || jamendoArtwork(row.album_image, clientId);
-            tracks.push({id, title:row.name.trim(), artist:row.artist_name.trim(),
+            tracks.push({id, ...jamendoPlayback(row, id, clientId), title:row.name.trim(), artist:row.artist_name.trim(),
                 seconds:Math.max(0, Math.floor(Number(row.duration) || 0)), image,
                 url:"https://www.jamendo.com/track/" + id});
         }
